@@ -110,6 +110,8 @@
             <span class="inline-fields"><input id="set-msg-normal" type="number" min="1" max="40" title="normal"> <span class="hint">normal</span>
             <input id="set-msg-wide" type="number" min="1" max="40" title="sidebar wider than 400px"> <span class="hint">wide</span></span>
           </div>
+          <label class="field check"><span>A line under each tile's name: where its conversation stands</span><input id="set-state-line" type="checkbox"></label>
+          <p class="hint">The question a session asks you (its DECIDE, and the tile turns orange), else what it is waiting on, else Claude Code's recap, else the last paragraph of its last answer. The name is written from the first message and never changes; this line follows the conversation.</p>
           <h3>Layout</h3>
           <p class="hint">The terminal area is a grid of up to 4&times;4. Place a session with the number keys (hold the cells you want, in reading order &mdash; <code>1&nbsp;2&nbsp;3</code> top row, <code>4&nbsp;5&nbsp;6</code> next &mdash; and release) or by dragging a tile onto it. One shape for the whole deck; changing it clears the current arrangement.</p>
           <div class="field"><span>Grid</span><span class="inline-fields"><input id="set-grid-rows" type="number" min="1" max="4"> <span class="hint">rows</span> <span class="hint">&times;</span> <input id="set-grid-cols" type="number" min="1" max="4"> <span class="hint">cols</span></span></div>

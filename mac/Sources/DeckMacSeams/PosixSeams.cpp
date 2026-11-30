@@ -6,6 +6,7 @@
 // JS mirrored: lib/platform.js (killTree, processParents), lib/statefile.js (writeAtomic), lib/phone.js
 // (tailscaleAddress / tailscaleServeUrl's bin list), main.js (armExitWatchdog, restartDeck).
 #include "MacSeams.hpp"
+#include "MacMemory.hpp"
 #include "DeckMacSeams.h"
 #include "core/deck/edition.hpp"     // the state folder's name (claude-deck-native in this copy)
 
@@ -31,6 +32,9 @@
 #include <spawn.h>
 #include <sys/file.h>
 #include <sys/stat.h>
+#ifdef __APPLE__
+#include <sys/sysctl.h>      // sysctlbyname: the memory guard reading (MacProcessList::commit)
+#endif
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -237,6 +241,18 @@ bool MacProcessList::parents(std::map<uint32_t, uint32_t>& out) {
     //  VERIFY that the shell-host scan only ever asks about this user's processes)
   }
   return !out.empty();
+}
+// main.js commitPressure on a Mac: sysctl -n kern.memorystatus_level, then lib/platform.js macMemoryFromLevel
+bool MacProcessList::commit(double& used, double& limit) {
+#ifdef __APPLE__
+  int level = -1; size_t n = sizeof level;
+  if (sysctlbyname("kern.memorystatus_level", &level, &n, nullptr, 0) != 0) return false;
+  uint64_t total = 0; size_t m = sizeof total;
+  if (sysctlbyname("hw.memsize", &total, &m, nullptr, 0) != 0) return false;
+  return macMemoryFromLevel(level, (double)total, used, limit);
+#else
+  (void)used; (void)limit; return false;
+#endif
 }
 // lib/platform.js killTree, POSIX branch: the child is a process-group leader (forkpty -> setsid), so -pid takes the tree
 void MacProcessList::killTree(uint32_t pid) {

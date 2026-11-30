@@ -157,7 +157,9 @@ int main() {
       check("hib: pressure -> q4 then q3, busy kept", pp.size() == 2 && pp[0].id == "q4" && pp[1].id == "q3");
       { TileView fresh = q3; fresh.id = "fresh"; fresh.lastActivityAt = NOW - 10 * MIN; Config off = cap; off.enabled = false;
         auto p2 = pressureSleepers({ fresh }, NOW, off, 0.95);
-        check("hib: pressure waives the idle wait and the off switch", p2.size() == 1 && p2[0].id == "fresh"); }
+        check("hib: pressure waives the idle wait and the off switch", p2.size() == 1 && p2[0].id == "fresh");
+        TileView typing = q3; typing.id = "typing"; typing.lastActivityAt = NOW - 2 * MIN;
+        check("hib: pressure never sleeps a session touched in the last 5 minutes", pressureSleepers({ typing, fresh }, NOW, off, 0.95).size() == 1 && pressureSleepers({ typing }, NOW + 3 * MIN, off, 0.95).size() == 1); }
       { TileView shown = q3; shown.id = "shown"; shown.asleep = true; shown.shownBy = { "win:0" }; check("hib: under pressure on screen does not wake, a due prompt does", wakeReason(shown, true).empty() && !wakeReason(shown, false).empty() && pressureMode(0.9, false) && pressureMode(0.87, true) && !pressureMode(0.84, true)); }
     }
     {

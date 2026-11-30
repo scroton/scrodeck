@@ -55,6 +55,33 @@ int main() {
   check("[mac] Option as Meta", metaText("b") == "\x1b" "b");
   check("[mac] paste: line ends become CR", pasteBytes(std::string("a\r\nb\nc", 6), false) == "a\rb\rc");
   check("[mac] paste: bracketed, and it cannot end its own bracket", pasteBytes(std::string("x\x1b[201~y", 8), true) == "\x1b[200~xy\x1b[201~");
+  // files dropped on a pane (20-terminals.js quotePath): each row is what the JS answers, run on 2026-11-30
+  {
+    struct Q { const char* in; const char* win; const char* posix; };
+    const Q qs[] = {
+      { "C:\\Users\\demo\\file.txt", "C:\\Users\\demo\\file.txt", "'C:\\Users\\demo\\file.txt'" },
+      { "C:\\My Files\\a b.txt", "\"C:\\My Files\\a b.txt\"", "'C:\\My Files\\a b.txt'" },
+      { "D:\\x&y\\(1).png", "\"D:\\x&y\\(1).png\"", "'D:\\x&y\\(1).png'" },
+      { "C:\\pct%\\a\"b", "C:\\pct%\\a\"b", "'C:\\pct%\\a\"b'" },
+      { "C:\\tab\there", "\"C:\\tab\there\"", "'C:\\tab\there'" },
+      { "C:\\nbsp\xC2\xA0x", "\"C:\\nbsp\xC2\xA0x\"", "'C:\\nbsp\xC2\xA0x'" },
+      { "C:\\caf\xC3\xA9.txt", "C:\\caf\xC3\xA9.txt", "'C:\\caf\xC3\xA9.txt'" },
+      { "C:\\a,b;c=d!e+f'g`h~i[j]{k}^l", "\"C:\\a,b;c=d!e+f'g`h~i[j]{k}^l\"", "'C:\\a,b;c=d!e+f'\\''g`h~i[j]{k}^l'" },
+      { "", "", "" },
+      { "/Users/juan/file.txt", "/Users/juan/file.txt", "/Users/juan/file.txt" },
+      { "/Users/juan/My Files/a b.txt", "\"/Users/juan/My Files/a b.txt\"", "'/Users/juan/My Files/a b.txt'" },
+      { "/tmp/it's.txt", "\"/tmp/it's.txt\"", "'/tmp/it'\\''s.txt'" },
+      { "/tmp/a@b%c+d=e:f,g.h-i_j", "\"/tmp/a@b%c+d=e:f,g.h-i_j\"", "/tmp/a@b%c+d=e:f,g.h-i_j" },
+      { "/tmp/caf\xC3\xA9", "/tmp/caf\xC3\xA9", "'/tmp/caf\xC3\xA9'" },
+      { "/tmp/$HOME", "/tmp/$HOME", "'/tmp/$HOME'" },
+      { "/tmp/a*b", "/tmp/a*b", "'/tmp/a*b'" },
+    };
+    bool all = true;
+    for (const Q& q : qs) if (quotePath(q.in, true) != q.win || quotePath(q.in, false) != q.posix) { all = false; printf("  quotePath: %s\n", q.in); }
+    check("drop: quotePath answers as 20-terminals.js does, Windows and POSIX", all);
+    check("drop: the typed text: quoted, one space between, one after; nothing for nothing",
+      droppedPathsText({ "/a b", "/c" }, false) == "'/a b' /c " && droppedPathsText({ "C:\\x y" }, true) == "\"C:\\x y\" " && droppedPathsText({}, true).empty() && droppedPathsText({ "" }, false).empty());
+  }
   auto name = [](Key k, int mods, Platform p) { return std::string(windowKeyName(windowKeyOf(k, Mods::fromBits(mods), p))); };
   check("[mac] the Mac window keys", name(Key::B, CMD, Platform::Mac) == "sidebar" && name(Key::P, CMD | S, Platform::Mac) == "palette" && name(Key::BracketRight, CMD | S, Platform::Mac) == "next"
     && name(Key::F, CMD | C, Platform::Mac) == "fullscreen" && name(Key::Comma, CMD, Platform::Mac) == "settings" && name(Key::R, CMD, Platform::Mac) == "redraw"

@@ -55,6 +55,35 @@ const THEME = {
   brightMagenta: '#b4009e', brightCyan: '#61d6d6', brightWhite: '#f2f2f2',
 };
 
+// ---------------------------------------------------------------- dropped files
+// A native terminal (Terminal.app, iTerm) inserts the quoted path of a file dropped on it, because
+// AppKit hands it the file URL. xterm.js is a DOM widget and gets none of that, so the drop is wired
+// up here, and the path is typed in the same way a paste is, which keeps bracketed paste working.
+// Two ways to get the path, because neither is reliable alone: webUtils in the preload (Electron 32
+// removed File.path, and this is its replacement), and the text/uri-list the OS puts on the same drag.
+// uri-list is the fallback rather than the primary because it is absent on some drags — a file
+// dragged out of an app that only offers the file itself — while webUtils covers those.
+// Quoting follows POSIX shlex: leave a plain path alone, single-quote anything else. Windows has no
+// single-quote convention, so there it is double quotes and only when the path needs them.
+function quotePath(p) {
+  if (!p) return '';
+  if (state.platform && state.platform.isWin) return /[\s&()[\]{}^=;!'+,`~]/.test(p) ? `"${p.replace(/"/g, '""')}"` : p;
+  if (/^[A-Za-z0-9_@%+=:,.\/-]+$/.test(p)) return p;
+  return `'${p.replace(/'/g, `'\\''`)}'`;
+}
+
+// file:// URLs off a drag, as filesystem paths. Only file:// is taken: dragging a link from a browser
+// puts an http URL here, and pasting that into a prompt is not what the drag meant.
+function fileUris(dt) {
+  let list = '';
+  try { list = dt.getData('text/uri-list') || ''; } catch { return []; }
+  return list.split(/\r?\n/)
+    .map(l => l.trim())
+    .filter(l => l && !l.startsWith('#') && /^file:\/\//i.test(l))
+    .map(l => { try { return decodeURIComponent(new URL(l).pathname); } catch { return ''; } })
+    .filter(Boolean);
+}
+
 function createTerm(id) {
   if (terms.has(id)) return terms.get(id);
   if (typeof layoutRestored !== 'undefined' && layoutRestored && !state.restoring) markStarting(id);   // a runtime-created tile is a fresh process
@@ -95,8 +124,12 @@ function createTerm(id) {
 
   term.onData(d => deck.input(id, d));
   term.onBinary(d => deck.input(id, d));
-  let touched = false;
-  term.onKey(() => { if (!touched) { touched = true; deck.userInput(id); } });   // a real key press: the tile is no longer fresh
+  let keyNotedAt = 0;
+  let manualPasteAt = 0;                                        // when Cmd+V was last pasted by hand (see the paste listener)
+  // A real key press: the tile is no longer fresh, and it is being typed into NOW. Every few seconds, not
+  // just the first key: the sleep timer reads this, and a one-shot signal let a session with a half-typed
+  // prompt look idle and be slept, text and all (Alex, 2026-09-28).
+  term.onKey(() => { const now = Date.now(); if (now - keyNotedAt > 5000) { keyNotedAt = now; deck.userInput(id); } });
   term.onTitleChange(t => deck.setOscTitle(id, t));
   term.buffer.onBufferChange(buf => {
     if (buf.type === 'alternate' && altPending.has(id)) { altPending.delete(id); if (typeof queuePaneRedraw === 'function') queuePaneRedraw([id], 1500); }
@@ -155,6 +188,7 @@ function createTerm(id) {
     if (onDesk && !ev.altKey && k === 'v' && (ev.ctrlKey || ev.metaKey)) return false;
     if (mac && ev.metaKey && !ev.shiftKey && !ev.altKey && !ev.ctrlKey && k === 'v') {
       ev.preventDefault();   // returning false only keeps xterm from handling the key; the browser would still paste into its textarea, and xterm pastes that too
+      manualPasteAt = Date.now();   // and on a Mac the Edit menu's own Cmd+V binding gets past preventDefault; see the paste listener below
       deck.readClipboard().then(t => { if (t) { term.paste(t); deck.userInput(id); } });
       return false;
     }
@@ -166,6 +200,13 @@ function createTerm(id) {
     }
     return true;
   });
+  // The Mac Edit menu (role editMenu in main.js) binds Cmd+V to Paste too, and returning false above
+  // does not stop it: the menu's native paste lands in xterm's textarea and xterm pastes it again. So a
+  // native paste right behind the keystroke this handler already pasted is swallowed. A paste chosen
+  // from the menu with the mouse has no keystroke before it and still goes through.
+  wrap.addEventListener('paste', ev => {
+    if (Date.now() - manualPasteAt < 1000) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+  }, true);
   wrap.addEventListener('contextmenu', ev => {
     const s = term.getSelection();
     if (onDesk) {
@@ -191,6 +232,30 @@ function createTerm(id) {
     if (!appHasMouse) deck.readClipboard().then(t => { if (t) term.paste(t); });
   });
   wrap.addEventListener('mousedown', () => { if (state.active !== id) activate(id); });
+
+  // Files dragged in from Finder / Explorer. Anything that is not a file drag (a tile being dragged
+  // to reorder it carries text/plain) is left alone so it falls through to the tile handlers.
+  const isFileDrag = ev => !!ev.dataTransfer && Array.from(ev.dataTransfer.types || []).includes('Files');
+  wrap.addEventListener('dragover', ev => {
+    if (!isFileDrag(ev)) return;
+    ev.preventDefault(); ev.stopPropagation();
+    ev.dataTransfer.dropEffect = 'copy';
+    wrap.classList.add('dropping');
+  });
+  wrap.addEventListener('dragleave', ev => { if (!wrap.contains(ev.relatedTarget)) wrap.classList.remove('dropping'); });
+  wrap.addEventListener('drop', ev => {
+    if (!isFileDrag(ev)) return;
+    ev.preventDefault(); ev.stopPropagation();
+    wrap.classList.remove('dropping');
+    let paths = Array.from(ev.dataTransfer.files || []).map(f => deck.filePath(f)).filter(Boolean);
+    if (!paths.length) paths = fileUris(ev.dataTransfer);
+    if (!paths.length) return;                                  // a drag from a web page, not from disk
+    if (state.active !== id) activate(id);
+    term.focus();
+    // trailing space so a second drop, or typing, does not run into the path
+    term.paste(paths.map(quotePath).join(' ') + ' ');
+    deck.userInput(id);
+  });
 
   deskSelectByDrag(term);
   if (onDesk) deskPaste(id, wrap);
@@ -597,4 +662,10 @@ deck.onData(({ id, data, replay }) => {
   if (startPending.has(id)) { startPending.delete(id); if (typeof queuePaneRedraw === 'function') queuePaneRedraw([id], 2500); }
 });
 deck.onExit(({ id, exitCode }) => { const r = terms.get(id); if (r) r.term.write(`\r\n\x1b[90m[process exited with code ${exitCode}]\x1b[0m\r\n`); });
-deck.onReset(({ id }) => { const r = terms.get(id); if (r) { r.term.reset(); r.term.clear(); markStarting(id); } });
+// A reset means a new process behind the same view. The view's size did not change, so onResize will
+// not fire for it: push the size explicitly, or the new process keeps whatever size it was spawned at.
+deck.onReset(({ id }) => {
+  const r = terms.get(id); if (!r) return;
+  r.term.reset(); r.term.clear(); markStarting(id);
+  if (state.active === id && !mirrorOf(id) && r.term.cols > 1 && r.term.rows > 1) deck.resize(id, r.term.cols, r.term.rows);
+});

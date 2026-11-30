@@ -316,6 +316,10 @@ void TranscriptTail::ingest(const std::string& line, double now) {
   } else if (t == "custom-title") {
     const json& v = get(rec, "customTitle");
     customTitle = truthy(v) ? std::optional<std::string>(toString(v)) : std::nullopt;
+  } else if (t == "system") {
+    // the recap Claude Code writes when you step away ("recap: ..." in the terminal); the state line reads it
+    const json& c = get(rec, "content");
+    if (get(rec, "subtype") == "away_summary" && c.is_string() && !trim(str(c)).empty()) f_.recap = trim(str(c));
   } else if (t == "user") {
     const json& cwd = get(rec, "cwd");
     if (truthy(cwd) && !f_.cwd) f_.cwd = toString(cwd);
@@ -356,7 +360,7 @@ void TranscriptTail::ingest(const std::string& line, double now) {
         const std::string tx = trim(str(get(b, "text")));
         if (!tx.empty()) last = tx;
       }
-      if (last) { f_.lastText = last; f_.lastRole = "assistant"; }
+      if (last) { f_.lastText = last; f_.lastRole = "assistant"; f_.recap.reset(); }
     }
   }
   f_.title = customTitle ? customTitle : aiTitle;

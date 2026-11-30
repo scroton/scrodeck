@@ -87,7 +87,10 @@ class TermView {
   int scrollOff = 0;            // lines scrolled back from the bottom (the normal buffer only)
   Selection sel;
   bool everAttached = false, attached = false;
-  bool touched = false;         // a real key was pressed here (deck.userInput is sent once)
+  // when a real key or click here last told the deck (deck.userInput), GetTickCount64. Every 5 s, not once: the sleep
+  // rules read it, and a one-shot let a session with a half-typed prompt look idle and be slept, text and all.
+  ULONGLONG inputNotedAt = 0;
+  bool noteInput() { const ULONGLONG t = GetTickCount64(); if (inputNotedAt && t - inputNotedAt <= 5000) return false; inputNotedAt = t; return true; }
   bool repaintAll = true;       // the scene holds nothing valid of this pane (it was reset, or never drawn)
   // the top of the grid for a pane box and cell: a grid taller than the box shows its BOTTOM (see draw)
   float gridTop(const RectF& box, const CellMetrics& m) const { const float gridH = term.rows() * m.h; return box.y + (gridH > box.h + 1 ? std::round(box.h - gridH) : 0); }

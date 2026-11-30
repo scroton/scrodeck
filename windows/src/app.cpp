@@ -3423,7 +3423,7 @@ class App {
     if (bytes.empty() || !inited || probing()) return;
     auto it = terms.find(id); if (it == terms.end()) return;
     TermView& v = *it->second;
-    if (!v.touched) { v.touched = true; fire("userInput", json::array({ id })); }    // a real key: the tile is no longer fresh
+    if (v.noteInput()) fire("userInput", json::array({ id }));    // a real key: the tile is no longer fresh, and is being typed into now
     v.scrollOff = 0; v.sel = Selection();
     if (proto::synthesised(bytes)) return;             // R8, bridge.js: never a mouse or focus report from a remote
     if (testRun()) logInput(id, bytes);
@@ -4629,6 +4629,30 @@ class App {
   ULONGLONG nowConfirmUntil = 0;
   void restartCancel() { nowConfirmUntil = 0; st.restartConfirming = false; call("restartWhenQuiet", json::array({ false }), orSay()); }
 
+  // Files dropped from Explorer onto a pane (20-terminals.js drop; Alex's, from the Mac branch): their paths, quoted,
+  // typed as a paste, as a native terminal does (core/input/keys.hpp droppedPathsText). Anywhere else: nothing. A
+  // remote deck's sessions run on another PC, where a path on this one means nothing: it says so and types nothing.
+  void onDropFiles(HDROP drop) {
+    POINT pt{}; DragQueryPoint(drop, &pt);
+    std::vector<std::string> paths;
+    const UINT n = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
+    for (UINT i = 0; i < n && i < 64; i++) {
+      const UINT len = DragQueryFileW(drop, i, nullptr, 0);
+      std::vector<wchar_t> buf(len + 1, L'\0');
+      if (len && DragQueryFileW(drop, i, buf.data(), len + 1)) paths.push_back(narrow(std::wstring(buf.data(), len)));
+    }
+    DragFinish(drop);
+    ui::Hit h = hitAt(pt.x * 96.f / dpi, pt.y * 96.f / dpi);
+    if (h.kind != "pane" || cloudPanes.isCloud(h.id)) return;
+    auto it = terms.find(h.id); if (it == terms.end()) return;
+    if (!localMode) { note("A dropped file is on this PC, not the deck's: nothing was typed.", 3500); return; }
+    const std::string text = input::droppedPathsText(paths, true);
+    if (text.empty()) return;
+    if (st.selected != h.id) activate(h.id, true);
+    if (testRun()) logLine("drop: " + std::to_string(paths.size()) + " file(s) onto " + h.id);
+    sendInput(h.id, pasteBytes(text, it->second->term.bracketedPaste()));
+  }
+
   // the contextmenu event. On a pane (20-terminals.js): a selection is copied; otherwise paste, unless the app
   // takes the mouse itself. On a tile, a group bar, the groups button: their menus (35-groups.js).
   void onRightClick(float x, float y) {
@@ -4773,7 +4797,7 @@ class App {
           || col < 1 || col > v.term.cols() || row < 1 || row > v.term.rows()) return;
       if (proto::click(id, both[k]).is_null()) return;
     }
-    if (!v.touched) { v.touched = true; fire("userInput", json::array({ id })); }   // a real click: the tile is no longer fresh
+    if (v.noteInput()) fire("userInput", json::array({ id }));   // a real click: the tile is no longer fresh
     for (int k = 0; k < 2; k++) { if (testRun()) logInput(id, both[k], "click report"); send(proto::click(id, both[k])); }
   }
 
@@ -5973,6 +5997,7 @@ class App {
         return 0;
       case WM_KEYUP: case WM_SYSKEYUP: onKeyUp((UINT)w); return 0;
       case WM_CHAR: onChar((wchar_t)w, false); return 0;
+      case WM_DROPFILES: onDropFiles((HDROP)w); return 0;   // files from Explorer onto a pane: their paths, typed
       case WM_SYSCHAR:
         if (w == VK_SPACE) break;                                          // Alt+Space: the window menu
         onChar((wchar_t)w, true); return 0;
@@ -6057,6 +6082,7 @@ class App {
     }
     viewW = (float)opt.width; viewH = (float)opt.height;
     hwnd = CreateWindowExW(0, wc.lpszClassName, localMode ? L"" DECK_EDITION_PRODUCT L" \x2014 local" : L"" DECK_EDITION_PRODUCT L" \x2014 remote", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, x, y, w, h, nullptr, nullptr, inst, this);   // (WS_CLIPCHILDREN: a frame never paints over the ask pane's web view)
+    if (hwnd) DragAcceptFiles(hwnd, TRUE);                // WM_DROPFILES: files dropped on a pane type their paths
     if (!hwnd) return 2;
     if (!opt.bench.empty()) {                             // the bench's window: a client area of exactly --size
       const UINT d = GetDpiForWindow(hwnd); RECT r = { 0, 0, MulDiv(opt.width, d, 96), MulDiv(opt.height, d, 96) };

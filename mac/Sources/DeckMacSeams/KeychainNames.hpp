@@ -14,6 +14,16 @@ namespace deck { namespace mac {
 
 constexpr const char* kKeychainAccount = "claude-code-user";
 
+// The Keychain "account" field is NOT always "claude-code-user": on a Mac where Claude Code 2.1.260 wrote the items
+// they were under the OS user name instead (Alex's Mac, tools/mac-keychain-probe.sh), and reading only the one name
+// left an account with good credentials with no usage bars at all. lib/platform.js KEYCHAIN_ACCOUNTS: both, in this
+// order. `osUser` is the login name (os.userInfo().username: getpwuid(geteuid())), "" when there is none.
+inline std::vector<std::string> keychainAccounts(const std::string& osUser) {
+  std::vector<std::string> out{ kKeychainAccount };
+  if (!osUser.empty() && osUser != kKeychainAccount) out.push_back(osUser);
+  return out;
+}
+
 // path.resolve(p) on POSIX: absolute and normalised, against `cwd` when relative; "" resolves to cwd
 inline std::string posixResolve(const std::string& p, const std::string& cwd) {
   const std::string full = !p.empty() && p[0] == '/' ? p : cwd + "/" + p;
@@ -47,10 +57,10 @@ inline std::vector<std::string> keychainServiceNames(const std::string& dirNFC, 
 
 // The chunked form's meta item ("<account>#m" holds {"n": chunks, "l": total length}): the piece account names,
 // or empty when n is not an integer in 1..256 (keychainPayload refuses those).
-inline std::vector<std::string> keychainChunkAccounts(long long n) {
+inline std::vector<std::string> keychainChunkAccounts(long long n, const std::string& account = kKeychainAccount) {
   std::vector<std::string> out;
   if (n < 1 || n > 256) return out;
-  for (long long i = 0; i < n; i++) out.push_back(std::string(kKeychainAccount) + "#" + std::to_string(i));
+  for (long long i = 0; i < n; i++) out.push_back(account + "#" + std::to_string(i));
   return out;
 }
 

@@ -5,6 +5,7 @@
 #include "../../session/livestate.hpp"
 #include "../../session/meta.hpp"
 #include "../../session/replay.hpp"
+#include "../../session/stateline.hpp"
 #include "../../session/transcript.hpp"
 
 #include <cstdio>
@@ -143,6 +144,20 @@ static int localOffsetMin(double epochMs) {       // JavaScript getTimezoneOffse
   (void)l;
   return (int)((asIfLocal - t) / 60);
 }
+// lib/stateline.js: the line under a tile's name (gen-stateline.js)
+static void testStateLine(const std::string& dir) {
+  const json fx = load(dir, "stateline");
+  auto opt = [](const json& v) { return v.is_string() ? std::optional<std::string>(v.get<std::string>()) : std::nullopt; };
+  int i = 0;
+  for (const json& c : fx["cases"]) {
+    const json got = stateLine(opt(c["lastText"]), opt(c["recap"]));
+    check("stateline #" + std::to_string(i++) + ": " + c["lastText"].dump().substr(0, 50), got == c["out"], got.dump());
+  }
+  i = 0;
+  for (const json& c : fx["plain"]) { const std::string got = statePlain(c["in"].get<std::string>()); check("stateline plain #" + std::to_string(i++), got == c["out"].get<std::string>(), got); }
+  i = 0;
+  for (const json& c : fx["sections"]) { const json got = stateSections(c["in"].get<std::string>()); check("stateline sections #" + std::to_string(i++), got == c["out"], got.dump()); }
+}
 static void testTranscript(const std::string& dir) {
   const json fx = load(dir, "transcript");
   for (const json& c : fx["cases"]) {
@@ -160,7 +175,7 @@ static void testTranscript(const std::string& dir) {
       json got = { { "title", optS(f.title) }, { "aiTitle", optS(tail.aiTitle) }, { "customTitle", optS(tail.customTitle) }, { "lastText", optS(f.lastText) }, { "lastRole", optS(f.lastRole) },
         { "lastAt", optS(f.lastAt) }, { "lastAssistantAt", optS(f.lastAssistantAt) }, { "lastModel", optS(f.lastModel) }, { "lastEffort", optS(f.lastEffort) },
         { "lastContextTokens", optN(f.lastContextTokens) }, { "ultracode", f.ultracode }, { "ultracodeAt", optN(f.ultracodeAt) }, { "cwd", optS(f.cwd) },
-        { "lastPromptKind", optS(f.lastPromptKind) }, { "lastPromptAt", optN(f.lastPromptAt) } };
+        { "lastPromptKind", optS(f.lastPromptKind) }, { "lastPromptAt", optN(f.lastPromptAt) }, { "recap", optS(f.recap) } };
       json queries = json::array();
       for (const json& q : a["queries"]) {
         json bg = json::array();
@@ -344,6 +359,7 @@ int main(int argc, char** argv) {
   if (only.empty() || only == "transcript") testTranscript(dir);
   if (only.empty() || only == "livestate") testLive(dir);
   if (only.empty() || only == "meta") testMeta(dir);
+  if (only.empty() || only == "stateline") testStateLine(dir);
   std::printf("%d passed, %d failed\n", passed, failed);
   return failed ? 1 : 0;
 }

@@ -67,6 +67,7 @@ std::vector<SleepPick> chooseSleepers(const std::vector<TileView>& tiles, int64_
 
 const double PRESSURE_THRESHOLD = 0.9;
 const double PRESSURE_RELEASE = 0.85;
+const double PRESSURE_GRACE_MS = 5 * 60000.0;
 bool pressureMode(double pressure, bool wasOn) { return wasOn ? !(pressure < PRESSURE_RELEASE) : pressure >= PRESSURE_THRESHOLD; }
 std::vector<SleepPick> pressureSleepers(const std::vector<TileView>& tiles, int64_t now, const Config& cfgIn, double pressure) {
   std::vector<SleepPick> out;
@@ -74,7 +75,7 @@ std::vector<SleepPick> pressureSleepers(const std::vector<TileView>& tiles, int6
   Config cfg = config(cfgIn); cfg.enabled = true; cfg.idleMinutes = 0; cfg.keepPinned = false;   // under pressure pinned and on-screen give way too
   std::vector<TileView> relaxed = tiles; for (auto& t : relaxed) t.shownBy.clear();
   std::vector<const TileView*> eligible;
-  for (auto& t : relaxed) if (maySleep(t, now, cfg)) eligible.push_back(&t);
+  for (auto& t : relaxed) if (maySleep(t, now, cfg) && (double)(now - t.lastActivityAt) >= PRESSURE_GRACE_MS) eligible.push_back(&t);
   std::stable_sort(eligible.begin(), eligible.end(), [](const TileView* a, const TileView* b) { return a->lastActivityAt < b->lastActivityAt; });
   for (auto* t : eligible) out.push_back({ t->id, now - t->lastActivityAt });
   return out;

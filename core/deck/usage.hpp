@@ -17,12 +17,20 @@ extern const char* const kUsageUrl;                 // https://api.anthropic.com
 constexpr double kUsageRefreshMs = 180000;          // REFRESH_MS
 constexpr double kUsageBackoff429Ms = 600000;       // BACKOFF_429_MS
 
+// lib/usage.js's window helpers. A window is { used, resetsAt } with resetsAt an ISO time or null.
+bool usageHasRolled(const json& entry, double nowMs);          // some window's reset time has passed
+bool usageRolledSinceFetch(const json& entry, double nowMs);   // ...and it passed after entry.fetchedAt
+json usageRollWindows(const json& entry, double nowMs);        // a copy with each passed window at 0 %, resetsAt null
+
 class UsagePoller {
  public:
   UsagePoller(Clock& clock, Files& files, Http* http, Credentials* creds, std::string cacheFile);
   // Every account; `done` runs once each has answered (or was skipped).
   void pollAll(const std::vector<Account>& accounts, bool force, std::function<void()> done);
   const json& data() const { return data_; }        // account id -> { state, fetchedAt, plan, session, week, scoped, error }
+  // What a view is sent (lib/usage.js view): data() with every window whose reset time has passed shown as 0 % and
+  // no reset time, until the next good fetch. A failed fetch keeps the last numbers, which used to freeze the bars.
+  json view(double nowMs) const;
   int requests() const { return requests_; }        // GETs made (tests)
  private:
   void pollOne(const Account& a, bool force, std::function<void()> done);

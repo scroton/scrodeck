@@ -230,6 +230,7 @@ json defaultSettings(const std::string& home, const std::string& cwdOverride) {
     { "autoTrust", true },
     { "resumeChoice", "ask" },
     { "animations", true },
+    { "stateLine", false },                // the line under each tile's name (core/session/stateline); off unless turned on
     { "effortStyle", "tag" },
     { "sidebarSide", "left" },
     { "pinSide", "edge" },
@@ -336,6 +337,7 @@ json applySettings(const json& D, const json& settings, const json& s, const std
   if (oneOf(get(s, "driver"), { "auto", "phone", "desk" })) next["driver"] = get(s, "driver");
   if (oneOf(get(s, "resumeChoice"), { "ask", "full", "summary", "never" })) next["resumeChoice"] = get(s, "resumeChoice");
   if (get(s, "animations").is_boolean()) next["animations"] = get(s, "animations");
+  if (get(s, "stateLine").is_boolean()) next["stateLine"] = get(s, "stateLine");
   // auditors (auditors.hpp): false = each file from an auditor waits on its child's tile for Send; a template over the AUDITOR prompt
   if (get(s, "auditorAutoSend").is_boolean()) next["auditorAutoSend"] = get(s, "auditorAutoSend");
   // the public build's opt-in for the live usage bars (core/deck/edition.hpp; the private edition polls whatever it says)

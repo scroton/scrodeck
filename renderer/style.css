@@ -129,6 +129,13 @@ input { font: inherit; }
 .t-bars.unavailable .bar { opacity: 0.5; }
 .t-bars-note { font-size: 10px; color: var(--fg-faint); }
 
+/* where the conversation stands (lib/stateline.js): two lines at most; orange when the session asks you something */
+.t-state { font-size: 10px; line-height: 13px; color: var(--fg-dim); margin: 1px 0 2px; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.t-state.decide { color: #f5a524; }
+.t-state.stale { opacity: 0.5; }
+.tile.asleep .t-state { opacity: 0.45; }
+
 /* exactly three lines; a fourth is replaced by an ellipsis at the end of the third */
 /* the box bleeds 2px into the tile padding so its TEXT starts where every other text starts */
 .t-msg { background: var(--box); border-radius: 0; padding: 1px 2px; margin: 0 -2px; font-size: 10px; line-height: 13px; color: #d0d0d0;
@@ -504,6 +511,8 @@ body.anim-on .term.growing .pane-name { animation: label-grow 0.8s step-end infi
 .term .pane-name:empty { display: none; }
 .term .pane-name .abbr { font-weight: 600; color: var(--fg-dim); }
 .term .pane-name .abbr.busy { color: var(--green); }
+/* a file is being dragged over this pane: outline it, the way Finder outlines a drop target */
+.term.dropping::after { content: ''; position: absolute; inset: 0; pointer-events: none; border: 2px solid #3b78ff; background: rgba(59, 120, 255, 0.06); }
 .term .xterm-viewport { scrollbar-width: thin; scrollbar-color: #333 transparent; }
 
 /* ---------------------------------------------------------------- groups + context menus */

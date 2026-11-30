@@ -38,6 +38,20 @@
      "fetchedAt": 1000000
     }
    },
+   "view": {
+    "a1": {
+     "state": "no-credentials",
+     "fetchedAt": 1000000
+    },
+    "a2": {
+     "state": "no-credentials",
+     "fetchedAt": 1000000
+    },
+    "a3": {
+     "state": "no-credentials",
+     "fetchedAt": 1000000
+    }
+   },
    "cache": null
   },
   {
@@ -144,6 +158,43 @@
     }
    ],
    "data": {
+    "a1": {
+     "state": "ok",
+     "fetchedAt": 1010000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "expired",
+     "fetchedAt": 1010000,
+     "plan": null
+    },
+    "a3": {
+     "state": "rate-limited",
+     "fetchedAt": 1010000,
+     "plan": "max"
+    }
+   },
+   "view": {
     "a1": {
      "state": "ok",
      "fetchedAt": 1010000,
@@ -292,6 +343,43 @@
    "requests": 0,
    "calls": [],
    "data": {
+    "a1": {
+     "state": "ok",
+     "fetchedAt": 1010000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "expired",
+     "fetchedAt": 1010000,
+     "plan": null
+    },
+    "a3": {
+     "state": "rate-limited",
+     "fetchedAt": 1010000,
+     "plan": "max"
+    }
+   },
+   "view": {
     "a1": {
      "state": "ok",
      "fetchedAt": 1010000,
@@ -480,6 +568,44 @@
     }
    ],
    "data": {
+    "a1": {
+     "state": "ok",
+     "fetchedAt": 1010000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "error",
+     "fetchedAt": 1030000,
+     "plan": null,
+     "error": "HTTP 500"
+    },
+    "a3": {
+     "state": "rate-limited",
+     "fetchedAt": 1010000,
+     "plan": "max"
+    }
+   },
+   "view": {
     "a1": {
      "state": "ok",
      "fetchedAt": 1010000,
@@ -712,6 +838,44 @@
      "plan": "max"
     }
    },
+   "view": {
+    "a1": {
+     "state": "ok",
+     "fetchedAt": 1040000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "error",
+     "fetchedAt": 1040000,
+     "plan": null,
+     "error": "HTTP 500"
+    },
+    "a3": {
+     "state": "rate-limited",
+     "fetchedAt": 1010000,
+     "plan": "max"
+    }
+   },
    "cache": {
     "a1": {
      "plan": "max",
@@ -822,6 +986,44 @@
    "requests": 0,
    "calls": [],
    "data": {
+    "a1": {
+     "state": "ok",
+     "fetchedAt": 1040000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "error",
+     "fetchedAt": 1040000,
+     "plan": null,
+     "error": "HTTP 500"
+    },
+    "a3": {
+     "state": "rate-limited",
+     "fetchedAt": 1010000,
+     "plan": "max"
+    }
+   },
+   "view": {
     "a1": {
      "state": "ok",
      "fetchedAt": 1040000,
@@ -1033,6 +1235,52 @@
      "plan": "max"
     }
    },
+   "view": {
+    "a1": {
+     "state": "ok",
+     "fetchedAt": 1312000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "ok",
+     "fetchedAt": 1312000,
+     "plan": null,
+     "session": {
+      "used": null,
+      "resetsAt": null
+     },
+     "week": {
+      "used": null,
+      "resetsAt": null
+     },
+     "scoped": []
+    },
+    "a3": {
+     "state": "rate-limited",
+     "fetchedAt": 1312000,
+     "plan": "max"
+    }
+   },
    "cache": {
     "a1": {
      "plan": "max",
@@ -1113,6 +1361,53 @@
     }
    ],
    "data": {
+    "a1": {
+     "state": "expired",
+     "fetchedAt": 2500000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "no-credentials",
+     "fetchedAt": 2500000,
+     "plan": null,
+     "session": {
+      "used": null,
+      "resetsAt": null
+     },
+     "week": {
+      "used": null,
+      "resetsAt": null
+     },
+     "scoped": []
+    },
+    "a3": {
+     "state": "error",
+     "fetchedAt": 2500000,
+     "plan": "max",
+     "error": "fetch failed"
+    }
+   },
+   "view": {
     "a1": {
      "state": "expired",
      "fetchedAt": 2500000,
@@ -1290,6 +1585,53 @@
      "error": "Unexpected token '<', \"<html>\" is not valid JSON"
     }
    },
+   "view": {
+    "a1": {
+     "state": "expired",
+     "fetchedAt": 3500000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "no-credentials",
+     "fetchedAt": 3500000,
+     "plan": null,
+     "session": {
+      "used": null,
+      "resetsAt": null
+     },
+     "week": {
+      "used": null,
+      "resetsAt": null
+     },
+     "scoped": []
+    },
+    "a3": {
+     "state": "error",
+     "fetchedAt": 3500000,
+     "plan": "max",
+     "error": "Unexpected token '<', \"<html>\" is not valid JSON"
+    }
+   },
    "cache": {
     "a1": {
      "plan": "max",
@@ -1410,6 +1752,53 @@
      "fetchedAt": 3600000
     }
    },
+   "view": {
+    "a1": {
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "savedAt": 1312000,
+     "state": "no-credentials",
+     "fetchedAt": 3600000
+    },
+    "a2": {
+     "plan": null,
+     "session": {
+      "used": null,
+      "resetsAt": null
+     },
+     "week": {
+      "used": null,
+      "resetsAt": null
+     },
+     "scoped": [],
+     "savedAt": 1312000,
+     "state": "no-credentials",
+     "fetchedAt": 3600000
+    },
+    "a3": {
+     "state": "no-credentials",
+     "fetchedAt": 3600000
+    }
+   },
    "cache": {
     "a1": {
      "plan": "max",
@@ -1447,6 +1836,1385 @@
      },
      "scoped": [],
      "savedAt": 1312000
+    }
+   }
+  },
+  {
+   "label": "09:58: every account fetched",
+   "clock": 1794995880000,
+   "force": false,
+   "reload": false,
+   "creds": {
+    "D:/fake/a1": {
+     "claudeAiOauth": {
+      "accessToken": "T1",
+      "subscriptionType": "max",
+      "expiresAt": 9000000000000
+     }
+    },
+    "D:/fake/a2": {
+     "claudeAiOauth": {
+      "accessToken": "T2",
+      "subscriptionType": "max",
+      "expiresAt": 9000000000000
+     }
+    },
+    "D:/fake/a3": {
+     "claudeAiOauth": {
+      "accessToken": "T3",
+      "subscriptionType": "max",
+      "expiresAt": 9000000000000
+     }
+    }
+   },
+   "stamps": {
+    "D:/fake/a1": "z1",
+    "D:/fake/a2": "z2",
+    "D:/fake/a3": "z3"
+   },
+   "responses": {
+    "T1": {
+     "status": 200,
+     "json": {
+      "five_hour": {
+       "utilization": 12.5,
+       "resets_at": "2026-11-18T10:00:00Z"
+      },
+      "seven_day": {
+       "utilization": 40,
+       "resets_at": "2026-11-22T00:00:00Z"
+      },
+      "limits": [
+       {
+        "kind": "weekly_scoped",
+        "scope": {
+         "model": {
+          "display_name": "Fable",
+          "id": "fable"
+         }
+        },
+        "percent": 7,
+        "resets_at": "2026-11-22T00:00:00Z"
+       },
+       {
+        "kind": "weekly_scoped",
+        "scope": {
+         "model": {
+          "id": "opus"
+         }
+        },
+        "percent": "x"
+       },
+       {
+        "kind": "other"
+       },
+       null
+      ]
+     }
+    },
+    "T2": {
+     "status": 200,
+     "json": {
+      "five_hour": {
+       "utilization": 12.5,
+       "resets_at": "2026-11-18T10:00:00Z"
+      },
+      "seven_day": {
+       "utilization": 40,
+       "resets_at": "2026-11-22T00:00:00Z"
+      },
+      "limits": [
+       {
+        "kind": "weekly_scoped",
+        "scope": {
+         "model": {
+          "display_name": "Fable",
+          "id": "fable"
+         }
+        },
+        "percent": 7,
+        "resets_at": "2026-11-22T00:00:00Z"
+       },
+       {
+        "kind": "weekly_scoped",
+        "scope": {
+         "model": {
+          "id": "opus"
+         }
+        },
+        "percent": "x"
+       },
+       {
+        "kind": "other"
+       },
+       null
+      ]
+     }
+    },
+    "T3": {
+     "status": 200,
+     "json": {
+      "five_hour": {
+       "utilization": 12.5,
+       "resets_at": "2026-11-18T10:00:00Z"
+      },
+      "seven_day": {
+       "utilization": 40,
+       "resets_at": "2026-11-22T00:00:00Z"
+      },
+      "limits": [
+       {
+        "kind": "weekly_scoped",
+        "scope": {
+         "model": {
+          "display_name": "Fable",
+          "id": "fable"
+         }
+        },
+        "percent": 7,
+        "resets_at": "2026-11-22T00:00:00Z"
+       },
+       {
+        "kind": "weekly_scoped",
+        "scope": {
+         "model": {
+          "id": "opus"
+         }
+        },
+        "percent": "x"
+       },
+       {
+        "kind": "other"
+       },
+       null
+      ]
+     }
+    }
+   },
+   "requests": 3,
+   "calls": [
+    {
+     "url": "https://api.anthropic.com/api/oauth/usage",
+     "auth": "Bearer <token>",
+     "beta": "oauth-2025-04-20",
+     "type": "application/json"
+    },
+    {
+     "url": "https://api.anthropic.com/api/oauth/usage",
+     "auth": "Bearer <token>",
+     "beta": "oauth-2025-04-20",
+     "type": "application/json"
+    },
+    {
+     "url": "https://api.anthropic.com/api/oauth/usage",
+     "auth": "Bearer <token>",
+     "beta": "oauth-2025-04-20",
+     "type": "application/json"
+    }
+   ],
+   "data": {
+    "a1": {
+     "state": "ok",
+     "fetchedAt": 1794995880000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "ok",
+     "fetchedAt": 1794995880000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a3": {
+     "state": "ok",
+     "fetchedAt": 1794995880000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    }
+   },
+   "view": {
+    "a1": {
+     "state": "ok",
+     "fetchedAt": 1794995880000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "ok",
+     "fetchedAt": 1794995880000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a3": {
+     "state": "ok",
+     "fetchedAt": 1794995880000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    }
+   },
+   "cache": {
+    "a1": {
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "savedAt": 1794995880000
+    },
+    "a2": {
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "savedAt": 1794995880000
+    },
+    "a3": {
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "savedAt": 1794995880000
+    }
+   }
+  },
+  {
+   "label": "10:00:30: the five-hour window has reset, so all three are asked at once (401 / 500 / new numbers)",
+   "clock": 1794996030000,
+   "force": false,
+   "reload": false,
+   "creds": {
+    "D:/fake/a1": {
+     "claudeAiOauth": {
+      "accessToken": "T1",
+      "subscriptionType": "max",
+      "expiresAt": 9000000000000
+     }
+    },
+    "D:/fake/a2": {
+     "claudeAiOauth": {
+      "accessToken": "T2",
+      "subscriptionType": "max",
+      "expiresAt": 9000000000000
+     }
+    },
+    "D:/fake/a3": {
+     "claudeAiOauth": {
+      "accessToken": "T3",
+      "subscriptionType": "max",
+      "expiresAt": 9000000000000
+     }
+    }
+   },
+   "stamps": {
+    "D:/fake/a1": "z1",
+    "D:/fake/a2": "z2",
+    "D:/fake/a3": "z3"
+   },
+   "responses": {
+    "T1": {
+     "status": 401
+    },
+    "T2": {
+     "status": 500
+    },
+    "T3": {
+     "status": 200,
+     "json": {
+      "five_hour": {
+       "utilization": 3,
+       "resets_at": "2026-11-18T15:00:00Z"
+      },
+      "seven_day": {
+       "utilization": 40,
+       "resets_at": "2026-11-22T00:00:00Z"
+      },
+      "limits": [
+       {
+        "kind": "weekly_scoped",
+        "scope": {
+         "model": {
+          "display_name": "Fable",
+          "id": "fable"
+         }
+        },
+        "percent": 7,
+        "resets_at": "2026-11-22T00:00:00Z"
+       },
+       {
+        "kind": "weekly_scoped",
+        "scope": {
+         "model": {
+          "id": "opus"
+         }
+        },
+        "percent": "x"
+       },
+       {
+        "kind": "other"
+       },
+       null
+      ]
+     }
+    }
+   },
+   "requests": 3,
+   "calls": [
+    {
+     "url": "https://api.anthropic.com/api/oauth/usage",
+     "auth": "Bearer <token>",
+     "beta": "oauth-2025-04-20",
+     "type": "application/json"
+    },
+    {
+     "url": "https://api.anthropic.com/api/oauth/usage",
+     "auth": "Bearer <token>",
+     "beta": "oauth-2025-04-20",
+     "type": "application/json"
+    },
+    {
+     "url": "https://api.anthropic.com/api/oauth/usage",
+     "auth": "Bearer <token>",
+     "beta": "oauth-2025-04-20",
+     "type": "application/json"
+    }
+   ],
+   "data": {
+    "a1": {
+     "state": "expired",
+     "fetchedAt": 1794996030000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "error",
+     "fetchedAt": 1794996030000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "error": "HTTP 500"
+    },
+    "a3": {
+     "state": "ok",
+     "fetchedAt": 1794996030000,
+     "plan": "max",
+     "session": {
+      "used": 3,
+      "resetsAt": "2026-11-18T15:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    }
+   },
+   "view": {
+    "a1": {
+     "state": "expired",
+     "fetchedAt": 1794996030000,
+     "plan": "max",
+     "session": {
+      "used": 0,
+      "resetsAt": null
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "error",
+     "fetchedAt": 1794996030000,
+     "plan": "max",
+     "session": {
+      "used": 0,
+      "resetsAt": null
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "error": "HTTP 500"
+    },
+    "a3": {
+     "state": "ok",
+     "fetchedAt": 1794996030000,
+     "plan": "max",
+     "session": {
+      "used": 3,
+      "resetsAt": "2026-11-18T15:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    }
+   },
+   "cache": {
+    "a1": {
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "savedAt": 1794996030000
+    },
+    "a2": {
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "savedAt": 1794996030000
+    },
+    "a3": {
+     "plan": "max",
+     "session": {
+      "used": 3,
+      "resetsAt": "2026-11-18T15:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "savedAt": 1794996030000
+    }
+   }
+  },
+  {
+   "label": "10:01:30: not asked again (once per reset); a1 and a2 still show the reset window as 0 %",
+   "clock": 1794996090000,
+   "force": false,
+   "reload": false,
+   "creds": {
+    "D:/fake/a1": {
+     "claudeAiOauth": {
+      "accessToken": "T1",
+      "subscriptionType": "max",
+      "expiresAt": 9000000000000
+     }
+    },
+    "D:/fake/a2": {
+     "claudeAiOauth": {
+      "accessToken": "T2",
+      "subscriptionType": "max",
+      "expiresAt": 9000000000000
+     }
+    },
+    "D:/fake/a3": {
+     "claudeAiOauth": {
+      "accessToken": "T3",
+      "subscriptionType": "max",
+      "expiresAt": 9000000000000
+     }
+    }
+   },
+   "stamps": {
+    "D:/fake/a1": "z1",
+    "D:/fake/a2": "z2",
+    "D:/fake/a3": "z3"
+   },
+   "responses": {
+    "T1": {
+     "status": 401
+    },
+    "T2": {
+     "status": 500
+    },
+    "T3": {
+     "status": 200,
+     "json": {
+      "five_hour": {
+       "utilization": 3,
+       "resets_at": "2026-11-18T15:00:00Z"
+      },
+      "seven_day": {
+       "utilization": 40,
+       "resets_at": "2026-11-22T00:00:00Z"
+      },
+      "limits": [
+       {
+        "kind": "weekly_scoped",
+        "scope": {
+         "model": {
+          "display_name": "Fable",
+          "id": "fable"
+         }
+        },
+        "percent": 7,
+        "resets_at": "2026-11-22T00:00:00Z"
+       },
+       {
+        "kind": "weekly_scoped",
+        "scope": {
+         "model": {
+          "id": "opus"
+         }
+        },
+        "percent": "x"
+       },
+       {
+        "kind": "other"
+       },
+       null
+      ]
+     }
+    }
+   },
+   "requests": 0,
+   "calls": [],
+   "data": {
+    "a1": {
+     "state": "expired",
+     "fetchedAt": 1794996030000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "error",
+     "fetchedAt": 1794996030000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "error": "HTTP 500"
+    },
+    "a3": {
+     "state": "ok",
+     "fetchedAt": 1794996030000,
+     "plan": "max",
+     "session": {
+      "used": 3,
+      "resetsAt": "2026-11-18T15:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    }
+   },
+   "view": {
+    "a1": {
+     "state": "expired",
+     "fetchedAt": 1794996030000,
+     "plan": "max",
+     "session": {
+      "used": 0,
+      "resetsAt": null
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "error",
+     "fetchedAt": 1794996030000,
+     "plan": "max",
+     "session": {
+      "used": 0,
+      "resetsAt": null
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "error": "HTTP 500"
+    },
+    "a3": {
+     "state": "ok",
+     "fetchedAt": 1794996030000,
+     "plan": "max",
+     "session": {
+      "used": 3,
+      "resetsAt": "2026-11-18T15:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    }
+   },
+   "cache": {
+    "a1": {
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "savedAt": 1794996030000
+    },
+    "a2": {
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "savedAt": 1794996030000
+    },
+    "a3": {
+     "plan": "max",
+     "session": {
+      "used": 3,
+      "resetsAt": "2026-11-18T15:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "savedAt": 1794996030000
+    }
+   }
+  },
+  {
+   "label": "10:03:40: three minutes after the last ask, every account is asked as usual",
+   "clock": 1794996220000,
+   "force": false,
+   "reload": false,
+   "creds": {
+    "D:/fake/a1": {
+     "claudeAiOauth": {
+      "accessToken": "T1",
+      "subscriptionType": "max",
+      "expiresAt": 9000000000000
+     }
+    },
+    "D:/fake/a2": {
+     "claudeAiOauth": {
+      "accessToken": "T2",
+      "subscriptionType": "max",
+      "expiresAt": 9000000000000
+     }
+    },
+    "D:/fake/a3": {
+     "claudeAiOauth": {
+      "accessToken": "T3",
+      "subscriptionType": "max",
+      "expiresAt": 9000000000000
+     }
+    }
+   },
+   "stamps": {
+    "D:/fake/a1": "z1",
+    "D:/fake/a2": "z2",
+    "D:/fake/a3": "z3"
+   },
+   "responses": {
+    "T1": {
+     "status": 401
+    },
+    "T2": {
+     "status": 500
+    },
+    "T3": {
+     "status": 200,
+     "json": {
+      "five_hour": {
+       "utilization": 3,
+       "resets_at": "2026-11-18T15:00:00Z"
+      },
+      "seven_day": {
+       "utilization": 40,
+       "resets_at": "2026-11-22T00:00:00Z"
+      },
+      "limits": [
+       {
+        "kind": "weekly_scoped",
+        "scope": {
+         "model": {
+          "display_name": "Fable",
+          "id": "fable"
+         }
+        },
+        "percent": 7,
+        "resets_at": "2026-11-22T00:00:00Z"
+       },
+       {
+        "kind": "weekly_scoped",
+        "scope": {
+         "model": {
+          "id": "opus"
+         }
+        },
+        "percent": "x"
+       },
+       {
+        "kind": "other"
+       },
+       null
+      ]
+     }
+    }
+   },
+   "requests": 3,
+   "calls": [
+    {
+     "url": "https://api.anthropic.com/api/oauth/usage",
+     "auth": "Bearer <token>",
+     "beta": "oauth-2025-04-20",
+     "type": "application/json"
+    },
+    {
+     "url": "https://api.anthropic.com/api/oauth/usage",
+     "auth": "Bearer <token>",
+     "beta": "oauth-2025-04-20",
+     "type": "application/json"
+    },
+    {
+     "url": "https://api.anthropic.com/api/oauth/usage",
+     "auth": "Bearer <token>",
+     "beta": "oauth-2025-04-20",
+     "type": "application/json"
+    }
+   ],
+   "data": {
+    "a1": {
+     "state": "expired",
+     "fetchedAt": 1794996220000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "error",
+     "fetchedAt": 1794996220000,
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "error": "HTTP 500"
+    },
+    "a3": {
+     "state": "ok",
+     "fetchedAt": 1794996220000,
+     "plan": "max",
+     "session": {
+      "used": 3,
+      "resetsAt": "2026-11-18T15:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    }
+   },
+   "view": {
+    "a1": {
+     "state": "expired",
+     "fetchedAt": 1794996220000,
+     "plan": "max",
+     "session": {
+      "used": 0,
+      "resetsAt": null
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    },
+    "a2": {
+     "state": "error",
+     "fetchedAt": 1794996220000,
+     "plan": "max",
+     "session": {
+      "used": 0,
+      "resetsAt": null
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "error": "HTTP 500"
+    },
+    "a3": {
+     "state": "ok",
+     "fetchedAt": 1794996220000,
+     "plan": "max",
+     "session": {
+      "used": 3,
+      "resetsAt": "2026-11-18T15:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ]
+    }
+   },
+   "cache": {
+    "a1": {
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "savedAt": 1794996220000
+    },
+    "a2": {
+     "plan": "max",
+     "session": {
+      "used": 12.5,
+      "resetsAt": "2026-11-18T10:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "savedAt": 1794996220000
+    },
+    "a3": {
+     "plan": "max",
+     "session": {
+      "used": 3,
+      "resetsAt": "2026-11-18T15:00:00Z"
+     },
+     "week": {
+      "used": 40,
+      "resetsAt": "2026-11-22T00:00:00Z"
+     },
+     "scoped": [
+      {
+       "model": "Fable",
+       "used": 7,
+       "resetsAt": "2026-11-22T00:00:00Z"
+      },
+      {
+       "model": "opus",
+       "used": null,
+       "resetsAt": null
+      }
+     ],
+     "savedAt": 1794996220000
     }
    }
   }

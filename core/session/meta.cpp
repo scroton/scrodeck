@@ -2,6 +2,7 @@
 // restartView and the parts of lib/hibernate.js and lib/quietrestart.js they call.
 #include "meta.hpp"
 #include "jsutil.hpp"
+#include "stateline.hpp"
 
 #include <algorithm>
 
@@ -147,6 +148,9 @@ json tileMeta(TileState& t, const TileTick& in, double now, const json& settings
   m["group"] = has(t.group) ? json(*t.group) : json();
   m["title"] = title;
   m["lastText"] = (f && has(f->lastText)) ? json(*f->lastText) : json();
+  // where the conversation stands (core/session/stateline: DECIDE, WAITING, the recap, the last paragraph), only with
+  // settings.stateLine on (2026-11-30: "gate the behavior behind a setting")
+  m["state"] = get(settings, "stateLine") == true && f ? stateLine(f->lastText, f->recap) : json();
   m["model"] = (f && has(f->lastModel)) ? json(*f->lastModel) : json();
   m["effort"] = (f && has(f->lastEffort)) ? json(*f->lastEffort) : json();
   m["ultracode"] = !!(f && t.running && f->ultracodeSince(std::max(t.startedAt, live ? l->startedAt : 0.0)));
@@ -192,6 +196,7 @@ json settingsMeta(const json& s, const json& pagesShown) {
   o["fontFamily"] = truthy(get(s, "fontFamily")) ? get(s, "fontFamily") : json("");
   copy("cwd"); copy("effortStyle"); copy("sidebarSide"); copy("pinSide"); copy("bars"); copy("barLabels"); copy("barLabelMode"); copy("msgLines"); copy("notify");
   o["animations"] = !(get(s, "animations") == false);
+  o["stateLine"] = get(s, "stateLine") == true;
   o["driver"] = truthy(get(s, "driver")) ? get(s, "driver") : json("auto");
   o["grid"] = truthy(get(s, "grid")) ? get(s, "grid") : json{ { "rows", 2 }, { "cols", 2 } };
   o["oneWindow"] = !(get(s, "oneWindow") == false);

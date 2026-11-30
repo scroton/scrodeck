@@ -34,9 +34,29 @@ let serverBuild = null;
 let pageKey = '';                      // the key in a viewer path (the page viewer; lib/phone.js pageKey)
 const pending = new Map();
 
+// The token, from the URL the app was opened with. start_url carries ?t=, and screen changes
+// replaceState the state object only, so it is still here however deep the stack is.
+function token() { return new URLSearchParams(location.search).get('t'); }
+// Reload onto a fresh copy from the PC, past every cache — and CARRYING THE TOKEN. Dropping it
+// here is silent and total on an installed app: the reload either lands on the 401 page, with no
+// address bar to retype the link in, or renders and then opens a socket that is refused on its
+// own. Only a browser that keeps the cookie survives a tokenless reload, and iOS does not.
+function freshCopy() {
+  const t = token();
+  location.replace(`${location.pathname}?r=${Date.now()}${t ? `&t=${encodeURIComponent(t)}` : ''}`);
+}
+
 function connect() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  ws = new WebSocket(`${proto}//${location.host}/ws`);
+  // The upgrade carries the token explicitly rather than leaning on the cookie. A browser that keeps
+  // the cookie authorises either way, but an installed app on iOS does not reliably keep one, and the
+  // failure is silent and total: start_url authorises the PAGE by its query, the page renders, and
+  // then the socket - which is where every tile, every list and every button press actually lives -
+  // is refused 401 on its own. What you see is a deck with nothing in it and nothing that responds.
+  // location.search survives here: start_url carries ?t=, and screen changes replaceState the state
+  // object only, never the URL.
+  const t = token();
+  ws = new WebSocket(`${proto}//${location.host}/ws${t ? `?t=${encodeURIComponent(t)}` : ''}`);
   ws.onopen = () => {
     backoff = 500; state.connected = true; $('#offline').hidden = true;
     setTimeout(pumpOutbox, 2500);                                       // anything sent while the link was down
@@ -113,7 +133,7 @@ function refreshForNewBuild(serverBuild) {
   if (tries < 3) {
     try { sessionStorage.setItem('deck.refresh', String(tries + 1)); } catch { /* ignore */ }
     // a fresh query defeats any cache between here and the PC
-    location.replace(location.pathname + '?r=' + Date.now());
+    freshCopy();
     return true;
   }
   const bar = $('#stale');
@@ -136,8 +156,8 @@ function refreshForNewBuild(serverBuild) {
         .then(() => caches.keys())
         .then(ks => Promise.all(ks.map(k => caches.delete(k))))
         .catch(() => {})
-        .finally(() => location.replace(location.pathname + '?r=' + Date.now()));
-    } else location.replace(location.pathname + '?r=' + Date.now());
+        .finally(() => freshCopy());
+    } else freshCopy();
   };
   return false;
 }

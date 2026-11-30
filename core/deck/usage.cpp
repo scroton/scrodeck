@@ -11,6 +11,44 @@ namespace js = deck::session::js;
 const char* const kUsageUrl = "https://api.anthropic.com/api/oauth/usage";
 
 static json numOrNull(const json& v) { return v.is_number() && std::isfinite(v.get<double>()) ? v : json(); }
+
+// rolled(seg, now): seg && seg.resetsAt && Date.parse(seg.resetsAt) <= now
+static double resetAt(const json& seg) {
+  const json& r = js::get(seg, "resetsAt");
+  return seg.is_object() && js::truthy(r) && r.is_string() ? js::dateParse(r.get<std::string>()) : std::nan("");
+}
+static bool rolled(const json& seg, double now) { const double t = resetAt(seg); return !std::isnan(t) && t <= now; }
+template <class F> static bool anyWindow(const json& v, F f) {
+  if (f(js::get(v, "session")) || f(js::get(v, "week"))) return true;
+  const json& sc = js::get(v, "scoped");
+  if (sc.is_array()) for (const json& x : sc) if (f(x)) return true;
+  return false;
+}
+bool usageHasRolled(const json& v, double now) { return js::truthy(v) && anyWindow(v, [&](const json& s) { return rolled(s, now); }); }
+bool usageRolledSinceFetch(const json& v, double now) {
+  if (!js::truthy(v)) return false;
+  const json& f = js::get(v, "fetchedAt");
+  const double at = f.is_number() ? f.get<double>() : 0;
+  return anyWindow(v, [&](const json& s) { return rolled(s, now) && resetAt(s) > at; });
+}
+json usageRollWindows(const json& v, double now) {
+  if (!usageHasRolled(v, now)) return v;
+  auto roll = [&](const json& seg) { if (!rolled(seg, now)) return seg; json c = seg; c["used"] = 0; c["resetsAt"] = nullptr; return c; };
+  json out = v;
+  out["session"] = roll(js::get(v, "session"));
+  out["week"] = roll(js::get(v, "week"));
+  json sc = json::array();
+  const json& in = js::get(v, "scoped");
+  if (in.is_array()) for (const json& x : in) sc.push_back(roll(x));
+  out["scoped"] = sc;
+  return out;
+}
+
+json UsagePoller::view(double now) const {
+  json out = json::object();
+  for (auto it = data_.begin(); it != data_.end(); ++it) out[it.key()] = usageRollWindows(it.value(), now);
+  return out;
+}
 static json stamp(double d) { return d == std::floor(d) ? json((int64_t)d) : json(d); }
 
 UsagePoller::UsagePoller(Clock& clock, Files& files, Http* http, Credentials* creds, std::string cacheFile)
@@ -56,9 +94,10 @@ void UsagePoller::pollOne(const Account& a, bool force, std::function<void()> do
   if (!creds_ || !http_) { set("no-credentials", json()); done(); return; }
   const std::string st = creds_->stamp(a.dir);
   if (st.empty()) { set("no-credentials", json()); done(); return; }
-  const bool changed = stamps_.find(id) == stamps_.end() || stamps_[id] != st;
-  stamps_[id] = st;
   const double now = clock_.nowMs();
+  // a window that has reset since the last fetch: ask now, not in 3 min - once per reset (lib/usage.js rolledSinceFetch)
+  const bool changed = stamps_.find(id) == stamps_.end() || stamps_[id] != st || usageRolledSinceFetch(cur, now);
+  stamps_[id] = st;
   const double fetchedAt = js::get(cur, "fetchedAt").is_number() ? js::get(cur, "fetchedAt").get<double>() : 0;
   if (!force && !changed && fetchedAt != 0 && now - fetchedAt < kUsageRefreshMs) { done(); return; }
   if (backoffUntil_[id] > now) { done(); return; }

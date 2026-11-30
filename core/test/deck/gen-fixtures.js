@@ -203,11 +203,13 @@ const { PhoneServer, clipMessage, remoteMeta } = phoneLib;
   // the trust prompt's own patterns, as main.js spells them (spawnTile's trustWatch)
   const seenRe = new RegExp(lift(/!w\.phase && \/(Quick\\s\*safety\\s\*check\|Yes,\\s\*I\\s\*trust\\s\*this\\s\*folder)\/\.test\(w\.text\)/, 'the trust prompt pattern'));
   const optionRe = new RegExp(lift(/if \(!\/(Yes,\\s\*I\\s\*trust\\s\*this\\s\*folder)\/\.test\(w\.text\)\) \{ w\.done = true; return; \}/, 'the trust option pattern'));
-  const markerSrc = lift(/w\.text\.matchAll\(\/(\\n\[ \\t\]\*\[\\u276f>\]\[ \\t\]\+\(No,\\s\*exit\|Yes,\\s\*I\\s\*trust\))\/g\)/, 'the trust marker pattern');
+  const markerSrc = lift(/w\.text\.matchAll\(\/(\\n\[ \\t\]\*\[\\u276f>\]\[ \\t\]\*\(No,\\s\*exit\|Yes,\\s\*I\\s\*trust\))\/g\)/, 'the trust marker pattern');
   const stripSrc = lift(/w\.text = \(w\.text \+ d\.replace\(\/(\\x1b\\\[\[0-9;\?\]\*\[A-Za-z\])\/g, ''\)\)\.slice\(-8000\)/, 'the trust text rule');
   const markerLine = text => { const found = [...text.matchAll(new RegExp(markerSrc, 'g'))]; return found.length ? (/^Yes/.test(found[found.length - 1][1]) ? 'yes' : 'no') : ''; };
   const trustTexts = ['', 'Quick safety check', 'Quick\n safety  check: is this a project you trust?', '\n \u276f Yes, I trust this folder\n   No, exit', '\n   Yes, I trust this folder\n > No, exit',
-    '\n> No, exit\n\u276f Yes, I trust this folder', '\n\u276fYes, I trust', 'x\n\t\u276f\tNo,\n exit', '\u276f Yes, I trust this folder', 'Yes, I\u00a0trust this folder', 'Yes, I trust this  folderish'];
+    '\n> No, exit\n\u276f Yes, I trust this folder', '\n\u276fYes, I trust', 'x\n\t\u276f\tNo,\n exit', '\u276f Yes, I trust this folder', 'Yes, I\u00a0trust this folder', 'Yes, I trust this  folderish',
+    // the marker touching the option: Claude Code 2.1.260 draws the gap with ESC[4G, which the stripping removes
+    '\n \u276fNo, exit\n   Yes, I trust this folder', '\n   No, exit\n>Yes, I trust this folder', '\n\u276fNo,exit'];
   const trustRaw = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'startup-trust-prompt.raw'), 'utf8');
   const append = (text, d) => (text + d.replace(new RegExp(stripSrc, 'g'), '')).slice(-8000);
   let acc = ''; for (const c of pieces(trustRaw, 211)) acc = append(acc, c);
@@ -353,7 +355,7 @@ const { PhoneServer, clipMessage, remoteMeta } = phoneLib;
     const before = calls.length;
     await poller.pollAll(!!force);
     steps.push({ label, clock, force: !!force, reload: !!set.reload, creds: JSON.parse(JSON.stringify(creds)), stamps: { ...stamps }, responses: JSON.parse(JSON.stringify(responses)),
-      requests: calls.length - before, calls: calls.slice(before), data: JSON.parse(JSON.stringify(poller.data)),
+      requests: calls.length - before, calls: calls.slice(before), data: JSON.parse(JSON.stringify(poller.data)), view: JSON.parse(JSON.stringify(poller.view(clock))),
       cache: fs.existsSync(cacheFile) ? JSON.parse(fs.readFileSync(cacheFile, 'utf8')) : null });
   };
   const tok = (t, more) => ({ claudeAiOauth: { accessToken: t, subscriptionType: 'max', expiresAt: 9_000_000_000_000, ...more } });
@@ -371,6 +373,15 @@ const { PhoneServer, clipMessage, remoteMeta } = phoneLib;
       stamps: { 'D:/fake/a1': 'x1', 'D:/fake/a2': 'x2', 'D:/fake/a3': 'x3' }, responses: {} });
     await step('a body that is not JSON', { clock: 3_500_000, creds: { 'D:/fake/a3': tok('T3') }, stamps: { 'D:/fake/a3': 'x4' }, responses: { T3: { status: 200, text: '<html>' } } });
     await step('a new poller reads the cache', { clock: 3_600_000, reload: true, dropStamps: ['D:/fake/a1', 'D:/fake/a2', 'D:/fake/a3'] });
+    // A window's reset time passing (lib/usage.js view / rolledSinceFetch, Alex's, 2026-11): shown as 0 % until a good
+    // fetch, and asked again at once - but once per reset, not every poll while the fetch keeps failing.
+    const T0 = Date.parse('2026-11-18T09:58:00Z');   // okBody's five-hour window resets at 10:00
+    await step('09:58: every account fetched', { clock: T0, creds: { 'D:/fake/a1': tok('T1'), 'D:/fake/a2': tok('T2'), 'D:/fake/a3': tok('T3') },
+      stamps: { 'D:/fake/a1': 'z1', 'D:/fake/a2': 'z2', 'D:/fake/a3': 'z3' }, responses: { T1: { status: 200, json: okBody }, T2: { status: 200, json: okBody }, T3: { status: 200, json: okBody } } });
+    await step('10:00:30: the five-hour window has reset, so all three are asked at once (401 / 500 / new numbers)', { clock: T0 + 150_000,
+      responses: { T1: { status: 401 }, T2: { status: 500 }, T3: { status: 200, json: { ...okBody, five_hour: { utilization: 3, resets_at: '2026-11-18T15:00:00Z' } } } } });
+    await step('10:01:30: not asked again (once per reset); a1 and a2 still show the reset window as 0 %', { clock: T0 + 210_000 });
+    await step('10:03:40: three minutes after the last ask, every account is asked as usual', { clock: T0 + 340_000 });
     Object.assign(platform, { readOAuth: real.readOAuth, credentialsStamp: real.credentialsStamp }); global.fetch = real.fetch; Date.now = real.now;
     try { fs.rmSync(cacheFile, { force: true }); } catch { /* none */ }
     write('usage', { accounts, steps });

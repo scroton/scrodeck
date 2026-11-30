@@ -57,7 +57,7 @@ final class TerminalAreaView: NSView, NSTextInputClient {
     chrome.frame = bounds; chrome.autoresizingMask = [.width, .height]
     addSubview(chrome)                                      // above the Metal layer: AppKit composites it
     renderer = TerminalRenderer(view: metal)
-    registerForDraggedTypes([kTilePasteboardType])
+    registerForDraggedTypes([kTilePasteboardType, .fileURL])   // a tile from the sidebar (F4), files from Finder
     // xterm's cursorBlink: 600 ms on, 600 ms off
     blink = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: true) { [weak self] _ in self?.blinkTick() }
   }
@@ -367,8 +367,20 @@ final class TerminalAreaView: NSView, NSTextInputClient {
     let cells = l.dropTarget(px: Double(p.x / bounds.width), py: Double(p.y / bounds.height), moving: id)
     return cells.isEmpty ? nil : (id, cells)
   }
+  // ------------------------------------------------------------------ files dragged in from Finder (20-terminals.js drop)
+  // Alex's, from the Mac branch: Terminal.app types the quoted path of a file dropped on it; a pane does the same, as a
+  // paste. Only on a local deck: a remote's sessions run on another machine, where a path on this one means nothing.
+  private func droppedFiles(_ sender: NSDraggingInfo) -> [String] {
+    let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    return urls.map { $0.path }.filter { !$0.isEmpty }
+  }
+  private func fileDropPane(_ sender: NSDraggingInfo) -> PaneFrame? {
+    guard delegate?.areaIsLocal == true, sender.draggingPasteboard.string(forType: kTilePasteboardType) == nil, !droppedFiles(sender).isEmpty else { return nil }
+    return frame(at: convert(sender.draggingLocation, from: nil))
+  }
   override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
   override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+    if let pf = fileDropPane(sender) { chrome.dropPreview = pf.frame; chrome.needsDisplay = true; return .copy }   // outline the pane
     guard let d = dropCells(sender), let r = layoutModel?.rect(ofCells: d.cells) else { chrome.dropPreview = nil; chrome.needsDisplay = true; return [] }
     chrome.dropPreview = CGRect(x: r.minX * bounds.width, y: r.minY * bounds.height, width: r.width * bounds.width, height: r.height * bounds.height)
     chrome.needsDisplay = true
@@ -377,6 +389,13 @@ final class TerminalAreaView: NSView, NSTextInputClient {
   override func draggingExited(_ sender: NSDraggingInfo?) { chrome.dropPreview = nil; chrome.needsDisplay = true }
   override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
     chrome.dropPreview = nil; chrome.needsDisplay = true
+    if let pf = fileDropPane(sender), let pl = placements[pf.pane.id] {
+      let text = droppedFiles(sender).map { TerminalKeys.quotePath($0) }.joined(separator: " ") + " "   // a trailing space: the next drop or key does not run into it
+      delegate?.areaSelect(pf.pane.id)
+      window?.makeFirstResponder(self)
+      send(pf.pane.id, TerminalKeys.paste(text, bracketed: pl.pane.state.bracketed_paste != 0), key: true)
+      return true
+    }
     guard let d = dropCells(sender) else { return false }
     delegate?.areaDrop(tileId: d.id, cells: d.cells)
     return true

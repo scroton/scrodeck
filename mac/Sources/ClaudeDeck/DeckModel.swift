@@ -39,6 +39,8 @@ struct Tile {
   var mirror: (cols: Int, rows: Int)?       // another client owns the size: render at exactly this (nil = this window drives)
   var driver = ""                           // who typed last: "" | "phone" | "desk" | "remote"
   var held: [JSONObject] = []               // special prompts waiting on it
+  // where the conversation stands (core/session/stateline; the deck sends it only with settings.stateLine on)
+  var state = "", stateFrom = "", stateNeedsYou = false
   var raw: JSONObject = [:]
 
   init(_ o: JSONObject) {
@@ -50,6 +52,7 @@ struct Tile {
     sgrMouse = o.bool("sgrMouse"); altScreen = o.bool("altScreen"); fresh = o.bool("fresh")
     exitCode = o.int("exitCode"); lastAt = o.double("lastAt"); context = o.double("context"); inWindow = o.int("inWindow")
     driver = o.str("driver"); held = o.arr("held").compactMap { $0 as? JSONObject }
+    let st = o.obj("state"); state = st.str("text"); stateFrom = st.str("from"); stateNeedsYou = st.bool("needsYou")
     let m = o.obj("mirror")
     if let c = m.int("cols"), let r = m.int("rows"), c > 0, r > 0 { mirror = (c, r) }
   }

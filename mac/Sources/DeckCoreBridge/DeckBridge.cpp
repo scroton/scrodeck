@@ -19,6 +19,7 @@
 #include "core/deck/server.hpp"
 #include "core/deck/util.hpp"
 #include "core/deck/version.hpp"
+#include "core/input/keys.hpp"     // quotePath: a dropped file's path as typed
 #include "core/model/layout.hpp"
 #include "core/proto/frames.hpp"
 #include "core/vt/terminal.hpp"
@@ -629,6 +630,11 @@ const char* db_paste_bytes(const char* utf8, size_t n, int bracketed, size_t* ou
   }
   if (out_n) *out_n = r.size();
   return r.data();
+}
+const char* db_quote_path(const char* utf8, int windows) {
+  static thread_local std::string r;
+  r = deck::input::quotePath(utf8 ? std::string(utf8) : std::string(), windows != 0);
+  return r.c_str();
 }
 const char* db_key_action(const char* os, const char* key, const char* code, int mods) {
   static thread_local std::string r;

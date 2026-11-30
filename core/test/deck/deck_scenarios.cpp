@@ -428,6 +428,54 @@ void testClaude(const std::string& fx) {
   r.deck->shutdown();
 }
 
+// ---------------------------------------------------------------- the state line under a tile's name (settings.stateLine)
+// Off unless turned on (2026-11-30): with it on, a Claude tile's meta carries where its conversation stands, read off
+// the transcript's last answer (core/session/stateline, the JS's answers in stateline.json; here only the wiring).
+static void testStateLineMeta() {
+  Rig r; r.opt.allowClaude = true;
+  const ClientId w = r.boot();
+  const std::string id = r.claude(w);
+  const std::string sid = str(Rig::tileIn(r.fresh(), id)["sessionId"]);
+  r.transcript(T_DIR, sid, "a title", "Done with the first half.\n\n\u23f8 **WAITING:** the CI run");
+  r.record(T_DIR, r.ptys.last()->pid(), sid, "idle");
+  r.advance(3000);
+  check("state line: off by default: no state, and the settings say so", r.tile(id)["state"].is_null() && r.fresh()["settings"]["stateLine"] == false, r.tile(id)["state"].dump());
+  r.call(w, "saveSettings", json::array({ { { "stateLine", true } } }));
+  r.advance(3000);
+  check("state line: on: what the session waits on", r.tile(id)["state"] == json{ { "text", "the CI run" }, { "needsYou", false }, { "from", "waiting" } } && r.fresh()["settings"]["stateLine"] == true, r.tile(id)["state"].dump());
+  r.call(w, "saveSettings", json::array({ { { "stateLine", "yes" } } }));
+  check("state line: only a boolean is taken", r.fresh()["settings"]["stateLine"] == true);
+  r.call(w, "saveSettings", json::array({ { { "stateLine", false } } }));
+  r.advance(3000);
+  check("state line: off again: gone", r.tile(id)["state"].is_null());
+  r.deck->shutdown();
+}
+
+// ---------------------------------------------------------------- a respawn starts at the view's size
+// The view keeps its size across a refresh, so it sends no resize for the new process: the new process starts at the
+// size the view last reported, not 120 x 30 (main.js spawnTile prevSize; Alex, from the Mac branch).
+static void testRespawnSize() {
+  Rig r; r.opt.allowClaude = true;
+  const ClientId w = r.boot();
+  const std::string id = r.claude(w);
+  check("respawn size: a first start is 120 x 30", r.ptys.spawned.back().cols == 120 && r.ptys.spawned.back().rows == 30);
+  r.send(w, { { "t", "resize" }, { "id", id }, { "cols", 88 }, { "rows", 27 } });
+  r.advance(200);
+  const size_t n0 = r.ptys.spawned.size();
+  r.call(w, "refreshTile", { id, json::object() }, 3000);
+  const PtySpawn& sp = r.ptys.spawned.back();
+  check("respawn size: a refresh starts the new process at the view's last size", r.ptys.spawned.size() == n0 + 1 && sp.cols == 88 && sp.rows == 27, std::to_string(sp.cols) + "x" + std::to_string(sp.rows));
+  check("respawn size: the meta says so", r.tile(id)["ptySize"] == json{ { "cols", 88 }, { "rows", 27 } }, r.tile(id)["ptySize"].dump());
+  fake::Pty* p = r.ptys.last();
+  r.send(w, { { "t", "resize" }, { "id", id }, { "cols", 88 }, { "rows", 27 } });
+  r.advance(200);
+  check("respawn size: the same size from the view again resizes nothing", p && p->resizes.empty());
+  r.send(w, { { "t", "resize" }, { "id", id }, { "cols", 100 }, { "rows", 40 } });
+  r.advance(200);
+  check("respawn size: a new size is still applied", p && p->resizes.size() == 1 && r.deck->ptySize(id) == std::make_pair(100, 40));
+  r.deck->shutdown();
+}
+
 // ---------------------------------------------------------------- hibernation, the memory guard, restart when quiet
 void testQuietAndSleep() {
   Rig r; r.opt.allowClaude = true;
@@ -452,6 +500,17 @@ void testQuietAndSleep() {
   r.procs.used = 50;
   r.advance(61000);
   check("memory guard: pressure gone: the session on screen wakes (the tick after the one that saw it go)", r.tile(c)["asleep"] == false && r.tile(b)["status"] == "asleep");
+  // a session typed into in the last 5 minutes is never slept for memory: its half-typed prompt lives only in the process.
+  // The woken session is a new process: it says it is idle, as the first three did, so only the grace can keep it up.
+  r.record(T_DIR, r.ptys.last()->pid(), sid[c], "idle");
+  r.advance(6 * 60000.0);
+  r.send(w, { { "t", "call" }, { "rid", 0 }, { "fn", "userInput" }, { "args", json::array({ c }) } });
+  r.procs.used = 95;
+  r.advance(61000);
+  check("memory guard: a session typed into a minute ago stays up under pressure", r.tile(c)["asleep"] == false, r.tile(c)["status"].dump());
+  r.advance(5 * 60000.0);
+  check("memory guard: ...and sleeps once it has been quiet for 5 minutes", r.tile(c)["status"] == "asleep", r.tile(c)["status"].dump() + " " + r.tile(c)["sleepBlocker"].dump());
+  r.procs.used = 50;
   r.deck->shutdown();
 
   // ---- restart when quiet
@@ -1935,7 +1994,7 @@ static void testFullscreenTui() {
 void testScenarios(const std::string& fx, const std::string&) {
   if (!want("deck")) return;
   scenario("one window", testOneWindow); scenario("restart", testRestart); scenario("claude", [&] { testClaude(fx); });
-  scenario("quiet and sleep", testQuietAndSleep); scenario("clients", testClients); scenario("sessions", testSessions); scenario("presence", testPresence); scenario("labels", testLabelFallback);
+  scenario("state line meta", testStateLineMeta); scenario("respawn size", testRespawnSize); scenario("quiet and sleep", testQuietAndSleep); scenario("clients", testClients); scenario("sessions", testSessions); scenario("presence", testPresence); scenario("labels", testLabelFallback);
   scenario("real runs", [&] { testRealRuns(fx); }); scenario("restore refresh", testRestoreRefresh); scenario("pause", testPause); scenario("pause + clear", testPauseClear); scenario("pause mark", testPauseMark); scenario("pause resume setting", testPauseResumeSetting); scenario("follow", testFollow);
   scenario("auditors (pure)", testAuditorsPure); scenario("auditors", testAuditors); scenario("auditor leaves", testAuditorLeaves); scenario("auditor urgent", testAuditorUrgent);
   scenario("answerer", testAnswerer); scenario("tile model", testTileModel); scenario("diverged move", testDivergedMove); scenario("fullscreen tui", testFullscreenTui);

@@ -143,7 +143,7 @@ struct Pty : deck::core::Pty {
   int c = 120, r = 30;
   std::vector<std::string> writes; std::vector<std::pair<int, int>> resizes;
   bool killed = false, gone = false;
-  Pty(Ptys* h, uint64_t t, const PtySpawn& s, uint32_t p) : host(h), token(t), spec(s), pid_(p) {}
+  Pty(Ptys* h, uint64_t t, const PtySpawn& s, uint32_t p) : host(h), token(t), spec(s), pid_(p), c(s.cols), r(s.rows) {}   // node-pty: the size it was spawned at
   ~Pty() override;
   uint32_t pid() const override { return pid_; }
   int cols() const override { return c; }

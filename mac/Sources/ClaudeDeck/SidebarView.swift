@@ -135,6 +135,23 @@ final class TileListView: NSView, NSDraggingSource, NSTextFieldDelegate {
     let p = NSMutableParagraphStyle(); p.lineBreakMode = .byWordWrapping
     return NSAttributedString(string: t.lastText, attributes: [.font: Theme.subFont, .foregroundColor: Theme.fgDim.withAlphaComponent(t.asleep ? 0.45 : 1), .paragraphStyle: p])
   }
+  // line 3 (.t-state, 30-tiles.js; Alex's, from the Mac branch): where the conversation stands. The deck sends it only
+  // with settings.stateLine on. The DECIDE it asks you is orange; mid-turn the last turn's line is dimmed (stale) until
+  // the session says something, and what it says now carries the ellipsis mark.
+  private func stateAttr(_ t: Tile) -> NSAttributedString? {
+    if t.isShell || t.state.isEmpty { return nil }
+    let busy = t.busy || t.status == "busy"
+    let working = busy && t.stateFrom == "latest"
+    let decide = t.stateNeedsYou && !busy && !t.exited
+    let mark = t.stateNeedsYou ? "\u{1F449}" : t.stateFrom == "waiting" ? "\u{23F8}" : working ? "\u{22EF}" : "\u{00B7}"
+    let alpha: CGFloat = t.asleep ? 0.45 : (busy && !working ? 0.5 : 1)
+    let color = decide ? NSColor(srgbRed: 0xF5 / 255.0, green: 0xA5 / 255.0, blue: 0x24 / 255.0, alpha: 1) : Theme.fgDim
+    let p = NSMutableParagraphStyle(); p.lineBreakMode = .byCharWrapping                  // overflow-wrap: anywhere
+    return NSAttributedString(string: "\(mark) \(t.state)", attributes: [.font: Theme.subFont, .foregroundColor: color.withAlphaComponent(alpha), .paragraphStyle: p])
+  }
+  private func stateHeight(_ a: NSAttributedString, _ width: CGFloat) -> CGFloat {            // two lines at most
+    min(ceil(a.boundingRect(with: CGSize(width: width, height: 400), options: [.usesLineFragmentOrigin]).height), ceil(Theme.subFont.pointSize * 1.3) * 2)
+  }
   private func abbr(_ t: Tile) -> String { t.isShell ? "" : (meta.account(t.account)?.abbr ?? "") }
   private func ageText(_ t: Tile) -> String { Format.age(ms: meta.now - (t.lastAt ?? meta.now)) }
   private func titleWidth(_ t: Tile, _ width: CGFloat) -> CGFloat {
@@ -148,6 +165,7 @@ final class TileListView: NSView, NSDraggingSource, NSTextFieldDelegate {
   private func height(_ t: Tile, width: CGFloat) -> CGFloat {
     let title = titleAttr(t).boundingRect(with: CGSize(width: titleWidth(t, width), height: 400), options: [.usesLineFragmentOrigin]).height
     var h = Theme.tilePadY * 2 + 2 + ceil(max(title, 14 * 1.25)) + 1 + 12            // line 1, the gap, line 2 (.t-sub: 12 px)
+    if let s = stateAttr(t) { h += 1 + 1 + stateHeight(s, width - 2 * Theme.tilePadX - 2) + 2 }   // line 3 (.t-state): margin 1px 0 2px
     if !t.isShell { h += 2 + 4 + 3 + 4 + 1 }                                         // .t-bars: two 4 px bars, 3 px apart
     if !t.lastText.isEmpty {                                                         // --msg-lines: 3
       let m = messageAttr(t).boundingRect(with: CGSize(width: width - 2 * Theme.tilePadX - 2, height: 400), options: [.usesLineFragmentOrigin]).height
@@ -206,6 +224,11 @@ final class TileListView: NSView, NSDraggingSource, NSTextFieldDelegate {
     if let w = t.inWindow, w != windowIndex { sub += " · in window \(w + 1)" }
     NSAttributedString(string: sub, attributes: [.font: Theme.subFont, .foregroundColor: Theme.fgDim]).draw(at: CGPoint(x: inner.minX, y: y - 1))
     y += 12
+    if let s = stateAttr(t) {                                  // line 3 (.t-state): where the conversation stands
+      let sh = stateHeight(s, inner.width)
+      s.draw(with: CGRect(x: inner.minX, y: y + 2, width: inner.width, height: sh), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+      y += 1 + 1 + sh + 2
+    }
     if !t.isShell {                                            // .t-bars: session and week (lib/usage.js: used 0-100)
       let u = meta.usage.obj(t.account)
       y += 2

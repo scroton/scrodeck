@@ -191,7 +191,8 @@ void D::hibernateTick() {
   std::vector<const HView*> picks;
   std::vector<HView> bare = views;
   for (HView& v : bare) v.shownBy.clear();
-  for (const HView& v : bare) if (maySleep(v, at, c)) picks.push_back(&v);
+  // never a session touched in the last 5 minutes: its half-typed prompt would be lost (lib/hibernate.js PRESSURE_GRACE_MS)
+  for (const HView& v : bare) if (maySleep(v, at, c) && at - v.lastActivityAt >= 5 * 60000.0) picks.push_back(&v);
   if (picks.empty()) return;
   std::stable_sort(picks.begin(), picks.end(), [](const HView* a, const HView* b) { return a->lastActivityAt < b->lastActivityAt; });
   for (const HView* p : picks) sleepTile(p->id, "memory", [](bool) {});

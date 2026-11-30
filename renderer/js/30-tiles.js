@@ -15,6 +15,7 @@ function ensureTileEl(id) {
     <span class="t-pin-zone"></span><span class="t-pin" title="Pin">${PIN_SVG}</span>
     <div class="t-top"><span class="t-abbr" hidden></span><span class="t-cloud" hidden title="cloud session: runs on claude.ai, not on this machine">${CLOUD_SVG}</span><div class="t-title"></div><span class="t-ask" hidden></span><span class="t-effort" hidden title="effort level of the last answer"></span><span class="t-quad" hidden title="where this session sits in the layout"></span><div class="t-age"></div></div>
     <div class="t-sub" hidden><span class="t-acct-name"></span><span class="t-cloud t-cloud-sub" hidden title="cloud session: runs on claude.ai, not on this machine">${CLOUD_SVG}</span><span class="t-status"></span></div>
+    <div class="t-state" hidden></div>
     <div class="t-bars">${BARS_HTML}
     </div>
     <div class="t-msg" hidden></div>
@@ -330,6 +331,24 @@ function updateTile(t, el) {
   // The tile itself dims while the session is not running: the sidebar is read at a glance, and 'asleep'
   // as a word on one line is not enough to tell twenty-four tiles apart.
   el.classList.toggle('asleep', t.status === 'asleep');
+
+  // line 3: where the conversation stands — the DECIDE the session asks you, else what it waits on, else
+  // Claude Code's recap, else the last message (lib/stateline.js). The name is written from the first message
+  // and goes stale; this line follows the conversation. While a turn runs it shows what the session says it is
+  // doing, or the last turn's line dimmed until it says something.
+  const stEl = el.querySelector('.t-state');
+  const sl = hasAcct(t) && t.state && t.state.text ? t.state : null;
+  stEl.hidden = !sl;
+  const needsYou = !!(sl && sl.needsYou && !busy && !t.exited);
+  el.classList.toggle('needs-you', needsYou);
+  if (sl) {
+    const working = busy && sl.from === 'latest';   // mid-turn narration: current, not stale
+    setText(stEl, `${sl.needsYou ? '👉' : sl.from === 'waiting' ? '⏸' : working ? '⋯' : '·'} ${sl.text}`);
+    stEl.classList.toggle('decide', needsYou);
+    stEl.classList.toggle('stale', busy && !working);
+    const tip = `${sl.needsYou ? 'Needs you' : sl.from === 'waiting' ? 'Waiting on' : sl.from === 'recap' ? 'Recap' : working ? 'Working on' : 'Last message'}: ${sl.text}`;
+    if (stEl.title !== tip) stEl.title = tip;
+  }
 
   // usage bars (Claude tiles, here or in the cloud: the account's usage, and the session's context)
   const bars = el.querySelector('.t-bars');

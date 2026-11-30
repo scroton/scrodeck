@@ -95,6 +95,8 @@ JavaScript is tested in headless Edge (mac/Tests/askhost-test), and nobody has s
 | Selecting an unplaced tile takes the selected pane | **drafted** |  |
 | Digit chord (1–9), Alt+digit from anywhere, letter block on grids over nine cells | **drafted** | Option+digit by physical key; no bare digits from the sidebar (R2), no letter block |
 | Drag a tile onto the area: preview frame, shaded rest, zone label, lines hidden under a multi-cell preview, growing label, leaving mark, first drop splits the full-screen session | **drafted** | preview frame + shaded rest; no zone label |
+| Files dropped from Finder onto a pane: their paths, quoted, typed as a paste (Alex's, 2026-11-30) | **drafted** | `TerminalAreaView` takes `.fileURL` drags beside the tile drag: the pane is outlined with the drop preview, the paths quoted by the core (`db_quote_path`, POSIX) and typed with `TerminalKeys.paste`. Local decks only |
+| The state line under a tile's name (`settings.stateLine`, off by default) | **drafted** | `SidebarView` draws the meta's `state` as line 3; no Settings panel on the Mac yet, so it is turned on in the deck's settings.json (`"stateLine": true`) |
 | The dragged tile's picture under the pointer | **drafted** |  |
 | Drag out of the window → a new deck window | **drafted** | local only |
 | Stranded-drag rescue, drag trace | not started |  |

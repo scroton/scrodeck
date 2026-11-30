@@ -283,6 +283,9 @@ int db_key_bytes(int key, int mods, int app_cursor_keys, char* out, int cap);
 int db_meta_text(const char* utf8, size_t n, char* out, int cap);
 /* What a paste sends: line ends -> CR, bracketed when the app asked (a paste cannot end its own bracket) */
 const char* db_paste_bytes(const char* utf8, size_t n, int bracketed, size_t* out_n);
+/* A file dropped on a pane: its path quoted as 20-terminals.js quotePath does (core/input/keys.hpp). `windows` 0 = POSIX
+ * shlex (a plain path as it is, else single quotes). NUL-terminated; valid until the next call on this thread. */
+const char* db_quote_path(const char* utf8, int windows);
 /* The window's own keys — lib/platform.js keyAction through core/deck/platform.cpp. `os`: "darwin" | "win32".
  * `key` is the DOM key name ("p", "F9", "Enter", "["), `code` the DOM code ("Backquote", may be ""). Returns
  * "palette" | "sidebar" | "fullscreen" | "prev" | "next" | "devtools" | "settings" | "redraw" | "zoom" | "asks" | "". */

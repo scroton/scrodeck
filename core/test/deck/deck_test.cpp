@@ -259,6 +259,11 @@ static void testUsage(const std::string& fx) {
     // (JSON.parse's own wording for a body that is not JSON is not reproduced)
     for (auto it = want.begin(); it != want.end(); ++it) if (it.value().value("state", "") == "error" && it.value().value("error", "").compare(0, 10, "Unexpected") == 0) { it.value().erase("error"); if (got.contains(it.key())) got[it.key()].erase("error"); }
     check(name + ": the data", got == want, got.dump());
+    if (s.contains("view")) {
+      json gv = poller->view(clock.t), wv = s["view"];
+      for (auto it = wv.begin(); it != wv.end(); ++it) if (it.value().value("state", "") == "error" && it.value().value("error", "").compare(0, 10, "Unexpected") == 0) { it.value().erase("error"); if (gv.contains(it.key())) gv[it.key()].erase("error"); }
+      check(name + ": the view (windows past their reset at 0 %)", gv == wv, gv.dump());
+    }
     const json onDisk = files.has(cache) ? files.getJson(cache) : json();
     check(name + ": the cache file (numbers only)", onDisk == s["cache"], onDisk.dump());
     check(name + ": the cache never holds a token", files.get(cache).find("accessToken") == std::string::npos && files.get(cache).find("Bearer") == std::string::npos && files.get(cache).find("claudeAiOauth") == std::string::npos);

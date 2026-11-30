@@ -63,9 +63,10 @@ class MacProcessList : public core::ProcessList {
   // No console hosts on a Mac: lib/platform.js answers an empty Map (not a failure), so nothing retries.
   bool consoleHosts(const std::vector<uint32_t>&, std::map<uint32_t, int64_t>&) override { return true; }
   void killTree(uint32_t pid) override;                                         // kill(-pid, SIGKILL), else kill(pid)
-  // commit(): not overridden. The memory guard reads Windows' commit charge; macOS has no equal figure (it
-  // compresses and swaps without a fixed limit), and lib/hibernate.js's guard is fed by a Windows-only reading in
-  // main.js. VERIFY against main.js on the Mac build before inventing one.
+  // The memory guard's reading: macOS's own free percentage (sysctl kern.memorystatus_level) as { used, limit } of
+  // the RAM size, as main.js commitPressure reads it on a Mac since Alex's fix (MacMemory.hpp has why). false = no
+  // reading, no guard.
+  bool commit(double& used, double& limit) override;
 };
 class MacNet : public core::Net {
  public:

@@ -49,6 +49,7 @@
    "normal": 3,
    "wide": 10
   },
+  "stateLine": false,
   "notify": {
    "waiting": true,
    "done": true,

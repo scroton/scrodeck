@@ -320,7 +320,10 @@ final class DeckWindowController: NSObject, NSWindowDelegate, DeckConnectionDele
     }
     if t.asleep { return }                                     // a sleeping tile is not woken by its own terminal
     conn.input(id, bytes)
-    if realKey, let p = panes[id], !p.touched { p.touched = true; conn.fire("userInput", [id]) }   // a real key: the tile is no longer fresh
+    if realKey, let p = panes[id] {   // a real key: the tile is no longer fresh, and is being typed into now
+      let now = Date().timeIntervalSinceReferenceDate
+      if p.inputNotedAt == 0 || now - p.inputNotedAt > 5 { p.inputNotedAt = now; conn.fire("userInput", [id]) }
+    }
   }
   func areaWheelReport(_ id: String, _ report: [UInt8]) { conn.wheel(id, report) }
   func areaPaneName(_ id: String, doubleClick: Bool) { if doubleClick { toggleZoom() } else { redraw(id) } }

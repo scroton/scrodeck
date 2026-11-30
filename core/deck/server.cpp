@@ -1,5 +1,6 @@
 // core/deck/server.cpp — see server.hpp. lib/phone.js, request by request.
 #include "server.hpp"
+#include "askcards.hpp"     // askcards::stringify: JSON.stringify for the phone manifest (insertion order)
 #include "hash.hpp"
 #include "remote.hpp"
 #include "util.hpp"
@@ -341,6 +342,22 @@ void Server::onRequest(Conn& c, const HttpRequest& req) {
   // the browser desk: the desktop renderer under /desk/, same token and cookie as the phone page
   if (pathname == "/desk" || pathname.compare(0, 6, "/desk/") == 0) { deskRequest(c, req, pathname, headers); return; }
   if (pathname == "/" || pathname.empty()) pathname = "/index.html";
+  // The manifest's start_url is a bare "/", which an installed app opens with no token on it. A browser that keeps the
+  // install's cookies never notices; iOS does not reliably keep them across a force-quit, and then the home-screen icon
+  // opens straight onto the 401 with no address bar to retype the link in. So an AUTHORISED fetch gets a manifest whose
+  // start_url carries the token (lib/phone.js, Alex, from the Mac branch); the public copy, for a browser that asks
+  // without credentials, never does.
+  if (pathname == "/manifest.webmanifest" && how != "public") {
+    std::string text;
+    if (!files_.read(join({ "renderer", "phone", "manifest.webmanifest" }), text)) { respond(c, req, 404, headers, "not found"); return; }
+    std::string body = text;
+    askcards::OJ m = askcards::OJ::parse(text, nullptr, false);
+    if (!m.is_discarded() && m.is_object()) { m["start_url"] = "/?t=" + encodeURIComponent(token_); body = askcards::stringify(m, 2); }   // else: as it is on disk
+    headers.emplace_back("content-type", contentType(".webmanifest"));
+    headers.emplace_back("cache-control", "no-cache");
+    respond(c, req, 200, headers, body);
+    return;
+  }
   if (pathname == "/vendor/xterm.js") { serveFile(c, req, join({ "node_modules", "@xterm", "xterm", "lib", "xterm.js" }), headers, "max-age=300"); return; }
   if (pathname == "/vendor/xterm.css") { serveFile(c, req, join({ "node_modules", "@xterm", "xterm", "css", "xterm.css" }), headers, "max-age=300"); return; }
   if (pathname == "/vendor/addon-fit.js") { serveFile(c, req, join({ "node_modules", "@xterm", "addon-fit", "lib", "addon-fit.js" }), headers, "max-age=300"); return; }

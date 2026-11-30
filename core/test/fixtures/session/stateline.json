@@ -1,0 +1,900 @@
+{
+ "cases": [
+  {
+   "lastText": "Body text.\n\n✅ **DONE:** both products are on the form\n⏸ **WAITING:** the signed A8 letter\n**DECIDE:** Are the bait stations only outside, or inside too?",
+   "recap": null,
+   "out": {
+    "text": "Are the bait stations only outside, or inside too?",
+    "needsYou": true,
+    "from": "decide"
+   }
+  },
+  {
+   "lastText": "✅ **DONE:** Weigh request sent.\n⏸ **WAITING:** Their weights. Once they reply, I'll redo the math.\n**DECIDE:** Nothing right now.",
+   "recap": null,
+   "out": {
+    "text": "Their weights. Once they reply, I'll redo the math.",
+    "needsYou": false,
+    "from": "waiting"
+   }
+  },
+  {
+   "lastText": "⏸ **WAITING:** the production deploy to finish. **DECIDE:** nothing.",
+   "recap": null,
+   "out": {
+    "text": "the production deploy to finish.",
+    "needsYou": false,
+    "from": "waiting"
+   }
+  },
+  {
+   "lastText": "👉 **DECIDE:** pick one",
+   "recap": null,
+   "out": {
+    "text": "pick one",
+    "needsYou": true,
+    "from": "decide"
+   }
+  },
+  {
+   "lastText": "👉️ **DECIDE:**\n\n- the first option\n- the second",
+   "recap": null,
+   "out": {
+    "text": "the first option the second",
+    "needsYou": true,
+    "from": "decide"
+   }
+  },
+  {
+   "lastText": "**DECIDE:** None",
+   "recap": null,
+   "out": {
+    "text": "DECIDE: None",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "**DECIDE:** n/a",
+   "recap": null,
+   "out": {
+    "text": "DECIDE: n/a",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "**DECIDE:** N/A, all settled",
+   "recap": null,
+   "out": {
+    "text": "DECIDE: N/A, all settled",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "**DECIDE:** Nonexistent tables: drop them?",
+   "recap": null,
+   "out": {
+    "text": "Nonexistent tables: drop them?",
+    "needsYou": true,
+    "from": "decide"
+   }
+  },
+  {
+   "lastText": "**DECIDE:** no decision needed",
+   "recap": null,
+   "out": {
+    "text": "DECIDE: no decision needed",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "DONE: x\nDECIDE:\n\n\n  which one?\n---\nmore",
+   "recap": null,
+   "out": {
+    "text": "which one?",
+    "needsYou": true,
+    "from": "decide"
+   }
+  },
+  {
+   "lastText": "DECIDE: first\n\nDECIDE: second",
+   "recap": null,
+   "out": {
+    "text": "second",
+    "needsYou": true,
+    "from": "decide"
+   }
+  },
+  {
+   "lastText": "DECIDE: first\n\nDECIDE:   \n",
+   "recap": null,
+   "out": {
+    "text": "first",
+    "needsYou": true,
+    "from": "decide"
+   }
+  },
+  {
+   "lastText": "UNDONE: not a label? DONE:yes",
+   "recap": null,
+   "out": {
+    "text": "UNDONE: not a label? DONE:yes",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "WAITING: the [PR #12](https://github.com/x/y/pull/12) to merge `main`",
+   "recap": null,
+   "out": {
+    "text": "the PR #12 to merge main",
+    "needsYou": false,
+    "from": "waiting"
+   }
+  },
+  {
+   "lastText": "WAITING: __bold__ and **bold** and `code`",
+   "recap": null,
+   "out": {
+    "text": "bold and bold and code",
+    "needsYou": false,
+    "from": "waiting"
+   }
+  },
+  {
+   "lastText": "**WAITING** : spaced out",
+   "recap": null,
+   "out": {
+    "text": "WAITING : spaced out",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "✅️ DONE: shipped — WAITING: Drew",
+   "recap": null,
+   "out": {
+    "text": "Drew",
+    "needsYou": false,
+    "from": "waiting"
+   }
+  },
+  {
+   "lastText": "WAITING:\n---\nafter a rule",
+   "recap": null,
+   "out": {
+    "text": "--- after a rule",
+    "needsYou": false,
+    "from": "waiting"
+   }
+  },
+  {
+   "lastText": "Checking the sheets.",
+   "recap": null,
+   "out": {
+    "text": "Checking the sheets.",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "First paragraph.\n\nSecond paragraph, the conclusion.",
+   "recap": null,
+   "out": {
+    "text": "Second paragraph, the conclusion.",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "Line one\nline two\n\n\n\n",
+   "recap": null,
+   "out": {
+    "text": "Line one line two",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "- a list item\n- another\n  - nested\n1. numbered\n2) also numbered\n> quoted\n• bullet",
+   "recap": null,
+   "out": {
+    "text": "a list item another nested numbered also numbered quoted bullet",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "* star bullet\n*not a bullet*",
+   "recap": null,
+   "out": {
+    "text": "star bullet *not a bullet*",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "- \n- x",
+   "recap": null,
+   "out": {
+    "text": "x",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "-  \n  - y",
+   "recap": null,
+   "out": {
+    "text": "- y",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "- - x",
+   "recap": null,
+   "out": {
+    "text": "- x",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "Shipped it 🚀 and the tests pass 😀",
+   "recap": null,
+   "out": {
+    "text": "Shipped it 🚀 and the tests pass 😀",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx🚀🚀🚀",
+   "recap": null,
+   "out": {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx🚀…",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "recap": null,
+   "out": {
+    "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+   "recap": null,
+   "out": {
+    "text": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "recap": null,
+   "out": {
+    "text": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé…",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "tabs\tand nbsp em space",
+   "recap": null,
+   "out": {
+    "text": "tabs and nbsp em space",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "crlf\r\n\r\nsecond\r\npara",
+   "recap": null,
+   "out": {
+    "text": "second para",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "a b\n\n- c",
+   "recap": null,
+   "out": {
+    "text": "c",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "[unclosed link](",
+   "recap": null,
+   "out": {
+    "text": "[unclosed link](",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "[a](b)[c](d) [e] (f)",
+   "recap": null,
+   "out": {
+    "text": "ac [e] (f)",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "",
+   "recap": null,
+   "out": null
+  },
+  {
+   "lastText": "   \n\n  ",
+   "recap": null,
+   "out": null
+  },
+  {
+   "lastText": null,
+   "recap": null,
+   "out": null
+  },
+  {
+   "lastText": "Done ✓ 日本語",
+   "recap": null,
+   "out": {
+    "text": "Done ✓ 日本語",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "Just a paragraph.",
+   "recap": null,
+   "out": {
+    "text": "Just a paragraph.",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": null,
+   "recap": null,
+   "out": null
+  },
+  {
+   "lastText": "WAITING: CI",
+   "recap": null,
+   "out": {
+    "text": "CI",
+    "needsYou": false,
+    "from": "waiting"
+   }
+  },
+  {
+   "lastText": "**DECIDE:** nothing.",
+   "recap": null,
+   "out": {
+    "text": "DECIDE: nothing.",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "Just a paragraph.",
+   "recap": "",
+   "out": {
+    "text": "Just a paragraph.",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": null,
+   "recap": "",
+   "out": null
+  },
+  {
+   "lastText": "WAITING: CI",
+   "recap": "",
+   "out": {
+    "text": "CI",
+    "needsYou": false,
+    "from": "waiting"
+   }
+  },
+  {
+   "lastText": "**DECIDE:** nothing.",
+   "recap": "",
+   "out": {
+    "text": "DECIDE: nothing.",
+    "needsYou": false,
+    "from": "latest"
+   }
+  },
+  {
+   "lastText": "Just a paragraph.",
+   "recap": "You were working on the export. (disable recaps in /config)",
+   "out": {
+    "text": "You were working on the export.",
+    "needsYou": false,
+    "from": "recap"
+   }
+  },
+  {
+   "lastText": null,
+   "recap": "You were working on the export. (disable recaps in /config)",
+   "out": {
+    "text": "You were working on the export.",
+    "needsYou": false,
+    "from": "recap"
+   }
+  },
+  {
+   "lastText": "WAITING: CI",
+   "recap": "You were working on the export. (disable recaps in /config)",
+   "out": {
+    "text": "CI",
+    "needsYou": false,
+    "from": "waiting"
+   }
+  },
+  {
+   "lastText": "**DECIDE:** nothing.",
+   "recap": "You were working on the export. (disable recaps in /config)",
+   "out": {
+    "text": "You were working on the export.",
+    "needsYou": false,
+    "from": "recap"
+   }
+  },
+  {
+   "lastText": "Just a paragraph.",
+   "recap": "  The deploy is waiting on CI. (DISABLE RECAPS IN /CONFIG) twice (disable recaps in /config)",
+   "out": {
+    "text": "The deploy is waiting on CI. twice (disable recaps in /config)",
+    "needsYou": false,
+    "from": "recap"
+   }
+  },
+  {
+   "lastText": null,
+   "recap": "  The deploy is waiting on CI. (DISABLE RECAPS IN /CONFIG) twice (disable recaps in /config)",
+   "out": {
+    "text": "The deploy is waiting on CI. twice (disable recaps in /config)",
+    "needsYou": false,
+    "from": "recap"
+   }
+  },
+  {
+   "lastText": "WAITING: CI",
+   "recap": "  The deploy is waiting on CI. (DISABLE RECAPS IN /CONFIG) twice (disable recaps in /config)",
+   "out": {
+    "text": "CI",
+    "needsYou": false,
+    "from": "waiting"
+   }
+  },
+  {
+   "lastText": "**DECIDE:** nothing.",
+   "recap": "  The deploy is waiting on CI. (DISABLE RECAPS IN /CONFIG) twice (disable recaps in /config)",
+   "out": {
+    "text": "The deploy is waiting on CI. twice (disable recaps in /config)",
+    "needsYou": false,
+    "from": "recap"
+   }
+  },
+  {
+   "lastText": "Just a paragraph.",
+   "recap": "**recap** with `code`",
+   "out": {
+    "text": "recap with code",
+    "needsYou": false,
+    "from": "recap"
+   }
+  },
+  {
+   "lastText": null,
+   "recap": "**recap** with `code`",
+   "out": {
+    "text": "recap with code",
+    "needsYou": false,
+    "from": "recap"
+   }
+  },
+  {
+   "lastText": "WAITING: CI",
+   "recap": "**recap** with `code`",
+   "out": {
+    "text": "CI",
+    "needsYou": false,
+    "from": "waiting"
+   }
+  },
+  {
+   "lastText": "**DECIDE:** nothing.",
+   "recap": "**recap** with `code`",
+   "out": {
+    "text": "recap with code",
+    "needsYou": false,
+    "from": "recap"
+   }
+  }
+ ],
+ "plain": [
+  {
+   "in": "Body text.\n\n✅ **DONE:** both products are on the form\n⏸ **WAITING:** the signed A8 letter\n**DECIDE:** Are the bait stations only outside, or inside too?",
+   "out": "Body text. DONE: both products are on the form WAITING: the signed A8 letter DECIDE: Are the bait stations only outside, or inside too?"
+  },
+  {
+   "in": "✅ **DONE:** Weigh request sent.\n⏸ **WAITING:** Their weights. Once they reply, I'll redo the math.\n**DECIDE:** Nothing right now.",
+   "out": "DONE: Weigh request sent. WAITING: Their weights. Once they reply, I'll redo the math. DECIDE: Nothing right now."
+  },
+  {
+   "in": "⏸ **WAITING:** the production deploy to finish. **DECIDE:** nothing.",
+   "out": "WAITING: the production deploy to finish. DECIDE: nothing."
+  },
+  {
+   "in": "👉 **DECIDE:** pick one",
+   "out": "DECIDE: pick one"
+  },
+  {
+   "in": "👉️ **DECIDE:**\n\n- the first option\n- the second",
+   "out": "DECIDE: the first option the second"
+  },
+  {
+   "in": "**DECIDE:** None",
+   "out": "DECIDE: None"
+  },
+  {
+   "in": "**DECIDE:** n/a",
+   "out": "DECIDE: n/a"
+  },
+  {
+   "in": "**DECIDE:** N/A, all settled",
+   "out": "DECIDE: N/A, all settled"
+  },
+  {
+   "in": "**DECIDE:** Nonexistent tables: drop them?",
+   "out": "DECIDE: Nonexistent tables: drop them?"
+  },
+  {
+   "in": "**DECIDE:** no decision needed",
+   "out": "DECIDE: no decision needed"
+  },
+  {
+   "in": "DONE: x\nDECIDE:\n\n\n  which one?\n---\nmore",
+   "out": "DONE: x DECIDE: which one? --- more"
+  },
+  {
+   "in": "DECIDE: first\n\nDECIDE: second",
+   "out": "DECIDE: first DECIDE: second"
+  },
+  {
+   "in": "DECIDE: first\n\nDECIDE:   \n",
+   "out": "DECIDE: first DECIDE:"
+  },
+  {
+   "in": "UNDONE: not a label? DONE:yes",
+   "out": "UNDONE: not a label? DONE:yes"
+  },
+  {
+   "in": "WAITING: the [PR #12](https://github.com/x/y/pull/12) to merge `main`",
+   "out": "WAITING: the PR #12 to merge main"
+  },
+  {
+   "in": "WAITING: __bold__ and **bold** and `code`",
+   "out": "WAITING: bold and bold and code"
+  },
+  {
+   "in": "**WAITING** : spaced out",
+   "out": "WAITING : spaced out"
+  },
+  {
+   "in": "✅️ DONE: shipped — WAITING: Drew",
+   "out": "DONE: shipped — WAITING: Drew"
+  },
+  {
+   "in": "WAITING:\n---\nafter a rule",
+   "out": "WAITING: --- after a rule"
+  },
+  {
+   "in": "Checking the sheets.",
+   "out": "Checking the sheets."
+  },
+  {
+   "in": "First paragraph.\n\nSecond paragraph, the conclusion.",
+   "out": "First paragraph. Second paragraph, the conclusion."
+  },
+  {
+   "in": "Line one\nline two\n\n\n\n",
+   "out": "Line one line two"
+  },
+  {
+   "in": "- a list item\n- another\n  - nested\n1. numbered\n2) also numbered\n> quoted\n• bullet",
+   "out": "a list item another nested numbered also numbered quoted bullet"
+  },
+  {
+   "in": "* star bullet\n*not a bullet*",
+   "out": "star bullet *not a bullet*"
+  },
+  {
+   "in": "- \n- x",
+   "out": "x"
+  },
+  {
+   "in": "-  \n  - y",
+   "out": "- y"
+  },
+  {
+   "in": "- - x",
+   "out": "- x"
+  },
+  {
+   "in": "Shipped it 🚀 and the tests pass 😀",
+   "out": "Shipped it 🚀 and the tests pass 😀"
+  },
+  {
+   "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx🚀🚀🚀",
+   "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx🚀🚀🚀"
+  },
+  {
+   "in": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "out": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  },
+  {
+   "in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+   "out": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+  },
+  {
+   "in": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "out": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+  },
+  {
+   "in": "tabs\tand nbsp em space",
+   "out": "tabs and nbsp em space"
+  },
+  {
+   "in": "crlf\r\n\r\nsecond\r\npara",
+   "out": "crlf second para"
+  },
+  {
+   "in": "a b\n\n- c",
+   "out": "a b c"
+  },
+  {
+   "in": "[unclosed link](",
+   "out": "[unclosed link]("
+  },
+  {
+   "in": "[a](b)[c](d) [e] (f)",
+   "out": "ac [e] (f)"
+  },
+  {
+   "in": "",
+   "out": ""
+  },
+  {
+   "in": "   \n\n  ",
+   "out": ""
+  },
+  {
+   "in": "Done ✓ 日本語",
+   "out": "Done ✓ 日本語"
+  }
+ ],
+ "sections": [
+  {
+   "in": "Body text.\n\n✅ **DONE:** both products are on the form\n⏸ **WAITING:** the signed A8 letter\n**DECIDE:** Are the bait stations only outside, or inside too?",
+   "out": {
+    "DONE": "both products are on the form",
+    "WAITING": "the signed A8 letter",
+    "DECIDE": "Are the bait stations only outside, or inside too?"
+   }
+  },
+  {
+   "in": "✅ **DONE:** Weigh request sent.\n⏸ **WAITING:** Their weights. Once they reply, I'll redo the math.\n**DECIDE:** Nothing right now.",
+   "out": {
+    "DONE": "Weigh request sent.",
+    "WAITING": "Their weights. Once they reply, I'll redo the math.",
+    "DECIDE": "Nothing right now."
+   }
+  },
+  {
+   "in": "⏸ **WAITING:** the production deploy to finish. **DECIDE:** nothing.",
+   "out": {
+    "WAITING": "the production deploy to finish.",
+    "DECIDE": "nothing."
+   }
+  },
+  {
+   "in": "👉 **DECIDE:** pick one",
+   "out": {
+    "DECIDE": "pick one"
+   }
+  },
+  {
+   "in": "👉️ **DECIDE:**\n\n- the first option\n- the second",
+   "out": {
+    "DECIDE": "the first option the second"
+   }
+  },
+  {
+   "in": "**DECIDE:** None",
+   "out": {
+    "DECIDE": "None"
+   }
+  },
+  {
+   "in": "**DECIDE:** n/a",
+   "out": {
+    "DECIDE": "n/a"
+   }
+  },
+  {
+   "in": "**DECIDE:** N/A, all settled",
+   "out": {
+    "DECIDE": "N/A, all settled"
+   }
+  },
+  {
+   "in": "**DECIDE:** Nonexistent tables: drop them?",
+   "out": {
+    "DECIDE": "Nonexistent tables: drop them?"
+   }
+  },
+  {
+   "in": "**DECIDE:** no decision needed",
+   "out": {
+    "DECIDE": "no decision needed"
+   }
+  },
+  {
+   "in": "DONE: x\nDECIDE:\n\n\n  which one?\n---\nmore",
+   "out": {
+    "DONE": "x",
+    "DECIDE": "which one?"
+   }
+  },
+  {
+   "in": "DECIDE: first\n\nDECIDE: second",
+   "out": {
+    "DECIDE": "second"
+   }
+  },
+  {
+   "in": "DECIDE: first\n\nDECIDE:   \n",
+   "out": {
+    "DECIDE": "first"
+   }
+  },
+  {
+   "in": "UNDONE: not a label? DONE:yes",
+   "out": {
+    "DONE": "yes"
+   }
+  },
+  {
+   "in": "WAITING: the [PR #12](https://github.com/x/y/pull/12) to merge `main`",
+   "out": {
+    "WAITING": "the PR #12 to merge main"
+   }
+  },
+  {
+   "in": "WAITING: __bold__ and **bold** and `code`",
+   "out": {
+    "WAITING": "bold and bold and code"
+   }
+  },
+  {
+   "in": "**WAITING** : spaced out",
+   "out": {}
+  },
+  {
+   "in": "✅️ DONE: shipped — WAITING: Drew",
+   "out": {
+    "DONE": "shipped —",
+    "WAITING": "Drew"
+   }
+  },
+  {
+   "in": "WAITING:\n---\nafter a rule",
+   "out": {
+    "WAITING": "--- after a rule"
+   }
+  },
+  {
+   "in": "Checking the sheets.",
+   "out": {}
+  },
+  {
+   "in": "First paragraph.\n\nSecond paragraph, the conclusion.",
+   "out": {}
+  },
+  {
+   "in": "Line one\nline two\n\n\n\n",
+   "out": {}
+  },
+  {
+   "in": "- a list item\n- another\n  - nested\n1. numbered\n2) also numbered\n> quoted\n• bullet",
+   "out": {}
+  },
+  {
+   "in": "* star bullet\n*not a bullet*",
+   "out": {}
+  },
+  {
+   "in": "- \n- x",
+   "out": {}
+  },
+  {
+   "in": "-  \n  - y",
+   "out": {}
+  },
+  {
+   "in": "- - x",
+   "out": {}
+  },
+  {
+   "in": "Shipped it 🚀 and the tests pass 😀",
+   "out": {}
+  },
+  {
+   "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx🚀🚀🚀",
+   "out": {}
+  },
+  {
+   "in": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "out": {}
+  },
+  {
+   "in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+   "out": {}
+  },
+  {
+   "in": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "out": {}
+  },
+  {
+   "in": "tabs\tand nbsp em space",
+   "out": {}
+  },
+  {
+   "in": "crlf\r\n\r\nsecond\r\npara",
+   "out": {}
+  },
+  {
+   "in": "a b\n\n- c",
+   "out": {}
+  },
+  {
+   "in": "[unclosed link](",
+   "out": {}
+  },
+  {
+   "in": "[a](b)[c](d) [e] (f)",
+   "out": {}
+  },
+  {
+   "in": "",
+   "out": {}
+  },
+  {
+   "in": "   \n\n  ",
+   "out": {}
+  },
+  {
+   "in": "Done ✓ 日本語",
+   "out": {}
+  }
+ ]
+}

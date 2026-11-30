@@ -5,8 +5,14 @@
 //
 // Network first, always: this page is a live view of the deck, so a stale cached copy would be worse
 // than a slow one. The cache is only the fallback when the PC cannot be reached.
-const CACHE = 'deck-shell-v144';
-const SHELL = ['/', '/style.css?v=144', '/app.js?v=144', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/vendor/xterm.js', '/vendor/xterm.css', '/vendor/addon-fit.js'];
+//
+// Nothing here names the cache-buster index.html happens to be on. It used to, and the two drifted
+// the moment one was bumped without the other: sw.js's own bytes did not change, so the worker never
+// reinstalled, and a cold start with the PC unreachable asked for /app.js?v=142 against a shell that
+// only held ?v=141. Cached by path, matched with ignoreSearch, the version in the query is now
+// invisible to this file and cannot go out of step with anything.
+const CACHE = 'deck-shell-v2';
+const SHELL = ['/', '/style.css', '/app.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/vendor/xterm.js', '/vendor/xterm.css', '/vendor/addon-fit.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()).catch(() => self.skipWaiting()));
@@ -30,10 +36,15 @@ self.addEventListener('fetch', e => {
     // the app's own files are fetched past any HTTP cache: a redeploy must win at once
     fetch(/\/(index\.html|app\.js|style\.css|sw\.js)|\/(\?|$)/.test(new URL(req.url).pathname + new URL(req.url).search) ? new Request(req, { cache: 'no-cache' }) : req)
       .then(res => {
-        // keep the shell fresh for the next cold start; never cache an error page
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); }
+        // Keep the shell fresh for the next cold start; never cache an error page. Keyed by path with
+        // the query dropped, so one entry per file rather than a new one for every ?r= reload.
+        if (res.ok) { const copy = res.clone(); const key = new URL(req.url).pathname; caches.open(CACHE).then(c => c.put(key, copy)).catch(() => {}); }
         return res;
       })
-      .catch(() => caches.match(req).then(hit => hit || caches.match('/')))
+      // ignoreSearch so a shell asset cached at /app.js answers /app.js?v=<anything>. Falling back to
+      // the shell DOCUMENT is only ever right for a navigation: handing index.html back as the answer
+      // to a <script> or <link> is not a stale page, it is a blank one.
+      .catch(() => caches.match(req, { ignoreSearch: true })
+        .then(hit => hit || (req.mode === 'navigate' ? caches.match('/') : Response.error())))
   );
 });

@@ -424,7 +424,7 @@ json D::collectMeta() {
   in.accounts = publicAccounts(accounts);
   in.settings = settings;
   in.groups = groups;
-  in.usage = usage && usageLive() ? usage->data() : json::object();
+  in.usage = usage && usageLive() ? usage->view(at) : json::object();
   in.triggers = triggersList();
   in.restart = restartView(at);
   // labels and viewer ids only: a remote never sees a configured page's path (lib/viewer.js)
@@ -551,7 +551,13 @@ std::string D::spawnTile(const SpawnSpec& spec, Tile* existing) {
     tile->startup.reset(new StartupWatch(at, [files](const std::string& p) { return files->stat(p).exists; }));
   }
   s.startedAt = at; s.lastStatus.reset(); s.lastStoppedInit = false;
-  tile->hasLastSize = false;
+  // A respawn (move, refresh, restart) keeps the same view, and that view does not change size, so it never sends a
+  // resize for the new process. Starting it at a fixed 120x30 left Claude Code painting 120-column lines into a
+  // narrower pane: wrapped, overlapping, torn output. Start it at the size the view last reported instead (main.js
+  // spawnTile prevSize; Alex, from the Mac branch).
+  const bool hadSize = existing && tile->hasLastSize && tile->lastCols > 1 && tile->lastRows > 1;
+  const int startCols = hadSize ? tile->lastCols : 120, startRows = hadSize ? tile->lastRows : 30;
+  tile->hasLastSize = hadSize;
   s.asleep = false; s.sleptAt = 0; s.waking = false;
   s.browser = spec.kind == "claude" ? (spec.hasBrowser ? spec.browser : hadBrowser) : std::nullopt;
   s.desk = spec.kind == "claude" ? (spec.hasDesk ? spec.desk : hadDesk) : std::nullopt;
@@ -667,7 +673,7 @@ std::string D::spawnTile(const SpawnSpec& spec, Tile* existing) {
     ps.file = launch.file; ps.args = launch.args; ps.env = launch.env;
   }
   ps.cwd = sm.env->resolvePath(s.cwd);        // node-pty: cwd = path.resolve(cwd)
-  ps.cols = 120; ps.rows = 30;
+  ps.cols = startCols; ps.rows = startRows;
 
   s.modes.reset();                            // a new process starts with no modes
   tile->decoder.reset();
@@ -677,7 +683,7 @@ std::string D::spawnTile(const SpawnSpec& spec, Tile* existing) {
   if (!p) return failed(ps.file, err);
   tile->pid = p->pid();
   ownPids.insert((double)tile->pid);          // this deck's own process, ever: never "elsewhere" (the same-session guard)
-  tile->pty = std::move(p); tile->gen = gen; s.running = true; s.ptyCols = 120; s.ptyRows = 30;
+  tile->pty = std::move(p); tile->gen = gen; s.running = true; s.ptyCols = startCols; s.ptyRows = startRows;
   adopt(); saveState(); pushMeta();
   return s.id;
 }

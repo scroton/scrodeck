@@ -21,6 +21,7 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <climits>
 #include <map>
+#include <pwd.h>
 #include <unistd.h>
 
 namespace deck { namespace mac {
@@ -85,13 +86,21 @@ class KeychainCredentials : public core::Credentials {
     if (code != 0 || got.empty()) return false;
     out = got; return true;
   }
-  // keychainPayload: one item, or the chunked form ("#m" names the pieces, "#0".."#n-1" hold base64)
+  // keychainPayload: under each account name in turn (keychainAccounts: "claude-code-user", then the OS user name),
+  // the first that answers wins
   bool keychainPayload(const std::string& service, std::string& out) {
-    if (keychainRead(service, kKeychainAccount, out)) return true;
-    std::string meta; if (!keychainRead(service, std::string(kKeychainAccount) + "#m", meta)) return false;
+    const passwd* pw = getpwuid(geteuid());
+    for (const std::string& account : keychainAccounts(pw && pw->pw_name ? pw->pw_name : ""))
+      if (keychainPayloadFor(service, account, out)) return true;
+    return false;
+  }
+  // one account: one item, or the chunked form ("#m" names the pieces, "#0".."#n-1" hold base64)
+  bool keychainPayloadFor(const std::string& service, const std::string& account, std::string& out) {
+    if (keychainRead(service, account, out)) return true;
+    std::string meta; if (!keychainRead(service, account + "#m", meta)) return false;
     const core::json m = core::json::parse(meta, nullptr, false);
     if (!m.is_object() || !m.contains("n") || !m["n"].is_number_integer()) return false;
-    const std::vector<std::string> accounts = keychainChunkAccounts(m["n"].get<long long>());
+    const std::vector<std::string> accounts = keychainChunkAccounts(m["n"].get<long long>(), account);
     if (accounts.empty()) return false;
     std::string joined;
     for (const std::string& a : accounts) { std::string part; if (!keychainRead(service, a, part)) return false; joined += part; }

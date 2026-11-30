@@ -33,6 +33,7 @@ struct BackgroundWork {
 struct TailFacts {
   std::optional<std::string> title;       // customTitle || aiTitle || null
   std::optional<std::string> lastText, lastRole, lastAt, lastAssistantAt, lastModel, lastEffort;
+  std::optional<std::string> recap;       // Claude Code's newest recap (system away_summary), cleared by a newer answer
   std::optional<double> lastContextTokens;
   bool ultracode = false;
   std::optional<double> ultracodeAt;

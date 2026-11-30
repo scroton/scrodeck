@@ -12,7 +12,9 @@
 // (windows/src/keys.hpp: VK_* → Key; the Mac shell: kVK_* / DB_KEY_* → Key) and calls these.
 // The numbers of Key 0–27 and of the modifier bits are the Mac bridge's DB_KEY_* / DB_MOD_* (it may static_assert).
 #pragma once
+#include <cstdint>
 #include <string>
+#include <vector>
 
 namespace deck { namespace input {
 
@@ -105,6 +107,53 @@ inline std::string pasteBytes(const std::string& utf8, bool bracketed) {
   std::string clean; size_t p = 0;
   for (;;) { size_t q = t.find("\x1b[201~", p); if (q == std::string::npos) { clean += t.substr(p); break; } clean += t.substr(p, q - p); p = q + 6; }
   return "\x1b[200~" + clean + "\x1b[201~";
+}
+
+// ---- files dropped on a terminal (20-terminals.js quotePath; Alex's, from the Mac branch). A native terminal types
+// the quoted path of a file dropped on it; the deck does the same, typed as a paste (pasteBytes). Quoting as the JS:
+// on Windows double quotes, only when the path holds white space or one of & ( ) [ ] { } ^ = ; ! ' + , ` ~ (a " is
+// doubled); elsewhere POSIX shlex: a plain path as it is, anything else in single quotes ('\'' for a ').
+inline bool jsWhiteSpaceAt(const std::string& s, size_t i, size_t* len) {   // \s of a JS regular expression, at s[i]
+  const unsigned char c = (unsigned char)s[i];
+  uint32_t cp = c; size_t n = 1;
+  if (c >= 0xC2 && c < 0xE0 && i + 1 < s.size()) { cp = ((c & 0x1F) << 6) | (s[i + 1] & 0x3F); n = 2; }
+  else if (c >= 0xE0 && c < 0xF0 && i + 2 < s.size()) { cp = ((c & 0x0F) << 12) | ((s[i + 1] & 0x3F) << 6) | (s[i + 2] & 0x3F); n = 3; }
+  else if (c >= 0xF0 && c < 0xF5 && i + 3 < s.size()) { cp = 0x10000; n = 4; }
+  if (len) *len = n;
+  return cp == 9 || cp == 10 || cp == 11 || cp == 12 || cp == 13 || cp == 32 || cp == 0xA0 || cp == 0x1680
+    || (cp >= 0x2000 && cp <= 0x200A) || cp == 0x2028 || cp == 0x2029 || cp == 0x202F || cp == 0x205F || cp == 0x3000 || cp == 0xFEFF;
+}
+inline std::string quotePath(const std::string& p, bool windows) {
+  if (p.empty()) return std::string();
+  if (windows) {
+    bool needs = false;
+    for (size_t i = 0; i < p.size() && !needs;) {
+      size_t n = 1;
+      if (jsWhiteSpaceAt(p, i, &n)) needs = true;
+      else if (std::string("&()[]{}^=;!'+,`~").find(p[i]) != std::string::npos) needs = true;
+      i += n;
+    }
+    if (!needs) return p;
+    std::string q = "\"";
+    for (char c : p) { if (c == '"') q += "\"\""; else q += c; }
+    return q + "\"";
+  }
+  bool plain = true;
+  for (char c : p) {
+    const bool ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || std::string("_@%+=:,./-").find(c) != std::string::npos;
+    if (!ok) { plain = false; break; }
+  }
+  if (plain) return p;
+  std::string q = "'";
+  for (char c : p) { if (c == '\'') q += "'\\''"; else q += c; }
+  return q + "'";
+}
+// what a drop types: every path quoted, one space between, and one after (so a second drop, or typing, does not run
+// into it). Paste it with pasteBytes(.., the terminal's bracketed-paste mode).
+inline std::string droppedPathsText(const std::vector<std::string>& paths, bool windows) {
+  std::string out;
+  for (const std::string& p : paths) { if (p.empty()) continue; if (!out.empty()) out += ' '; out += quotePath(p, windows); }
+  return out.empty() ? out : out + ' ';
 }
 
 // ------------------------------------------------------------------------------------------ the window's keys

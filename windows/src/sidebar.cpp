@@ -1125,9 +1125,21 @@ struct SidebarPainter {
 
     const json& dvj = O(t, "diverged");                                  // a move refused as DIVERGED (30-tiles.js renderDiverged): both copies, three buttons
     const bool hasDv = dvj.is_object() && dvj.contains("source") && dvj.contains("target");
+    // line 3 (.t-state, 30-tiles.js; Alex's, from the Mac branch): where the conversation stands, as the deck sends it
+    // (core/session/stateline) - only with settings.stateLine on. The DECIDE it asks you is orange; mid-turn, the last
+    // turn's line is dimmed until the session says something (stale), and what it says now carries the ellipsis mark.
+    const json& stj = O(t, "state");
+    const std::string stText = stj.is_object() ? S(stj, "text") : std::string();
+    const bool showState = hasA && !stText.empty();
+    const std::string stFrom = showState ? S(stj, "from") : std::string();
+    const bool stNeeds = showState && truthy(stj, "needsYou"), stDecide = stNeeds && !busy && !exited;
+    const bool stWorking = busy && stFrom == "latest", stStale = busy && !stWorking;
+    const std::wstring stateStr = showState ? std::wstring(stNeeds ? L"\xD83D\xDC49" /* U+1F449, as UTF-16 */ : stFrom == "waiting" ? L"\x23F8" : stWorking ? L"\x22EF" : L"\x00B7") + L" " + W(stText) : std::wstring();
+    const Font stateF = F(10);
     float yy = top + topH;
-    float subY = 0, barsY = 0, msgY = 0, msgH = 0, heldY = 0, dvY = 0, actY = 0;
+    float subY = 0, stateY = 0, stateH = 0, barsY = 0, msgY = 0, msgH = 0, heldY = 0, dvY = 0, actY = 0;
     if (showSub) { yy += 1 - 2; subY = yy; yy += 12; }                 // gap 1, margin-top -2, 12px line
+    if (showState) { yy += 1 + 1; stateY = yy; stateH = wrap(stateStr, cx, yy, cw, stateF, kDim, 13, 2, true, false); yy += stateH + 2; }   // gap 1, margin 1px 0 2px, two lines at most
     if (showBars) { yy += 1 + 2; barsY = yy; yy += bars(t, cx, yy, cw, false, false, id) + 1; }   // margin 2px 0 1px
     if (showMsg) { yy += 1; msgY = yy; msgH = wrap(msg, cx, yy, cw, msgF, kFg, 13, clampN, true, false) + 2; yy += msgH; }
     if (heldN) { yy += 1 + 1; heldY = yy; yy += 13.f * heldN + (heldN - 1); }
@@ -1308,6 +1320,12 @@ struct SidebarPainter {
         const Rgba sc = waiting ? kAmber : asleep ? Rgba::hex(0x6f7fa0) : exited ? kDanger : !pauseW.empty() ? Rgba::hex(0x8fb0d8) : kFaint;
         tb(statusText, sx, sbase, cx + cw - sx, F(11.5f, waiting ? 600 : 400), sc, Align::Left, true);
       }
+    }
+    if (showState) {
+      const float op = asleep ? 0.45f : stStale ? 0.5f : 1.f;          // .tile.asleep .t-state 0.45, .t-state.stale 0.5
+      if (op < 1) pushOpacity(RectF(cx - 1, stateY - 1, cw + 2, stateH + 2), op);
+      wrap(stateStr, cx, stateY, cw, stateF, stDecide ? Rgba::hex(0xf5a524) : kDim, 13, 2, true, true);
+      if (op < 1) popOpacity();
     }
     if (showBars) bars(t, cx, barsY, cw, true, asleep, id);
     if (showMsg) {

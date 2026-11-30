@@ -57,6 +57,9 @@ std::vector<SleepPick> chooseSleepers(const std::vector<TileView>& tiles, int64_
 // idle wait, per-tick cap and the on/off switch waived; the other blockers hold. Empty below the threshold.
 extern const double PRESSURE_THRESHOLD;
 extern const double PRESSURE_RELEASE;   // pressure mode ends only under this (hysteresis)
+// ...but never a session touched in the last 5 minutes (lib/hibernate.js PRESSURE_GRACE_MS, Alex 2026-09-28): a
+// half-typed prompt lives in the Claude process, not the transcript, so sleeping it throws the text away.
+extern const double PRESSURE_GRACE_MS;
 bool pressureMode(double pressure, bool wasOn);
 std::vector<SleepPick> pressureSleepers(const std::vector<TileView>& tiles, int64_t now, const Config& cfg, double pressure);
 std::vector<WakePick>  chooseWakers(const std::vector<TileView>& tiles, bool underPressure = false);

@@ -114,7 +114,7 @@ void settingsFill(Settings& m, const json& s) {
     m.edits["b-name:" + k].set(W(O(c, "name").is_string() ? S(c, "name") : std::string(b.name)));
     m.colors[k + ":from"] = S(c, "from").empty() ? b.from : S(c, "from"); m.colors[k + ":to"] = S(c, "to").empty() ? b.to : S(c, "to");
   }
-  E("set-cwd", W(S(s, "cwd"))); m.checks["set-autotrust"] = boolOr(s, "autoTrust", true); Sel("set-resume", S(s, "resumeChoice"), "ask"); m.checks["set-anim"] = boolOr(s, "animations", true);
+  E("set-cwd", W(S(s, "cwd"))); m.checks["set-autotrust"] = boolOr(s, "autoTrust", true); Sel("set-resume", S(s, "resumeChoice"), "ask"); m.checks["set-anim"] = boolOr(s, "animations", true); m.checks["set-state-line"] = boolOr(s, "stateLine", false);
   m.checks["set-auditor-autosend"] = boolOr(s, "auditorAutoSend", !deck::edition::kPublic);   // auditors (core/deck/auditors.hpp auditorAutoSendOn): off = Send on the child's tile
   if (deck::edition::kPublic) m.checks["set-usage-live"] = boolOr(s, "usageLive", false);   // the public build's opt-in (core/deck/edition.hpp)
   if (deck::edition::kPublic) m.checks["set-cloud-live"] = boolOr(s, "cloudLive", false);   // ... and the cloud list's (the same sign-in)
@@ -147,7 +147,7 @@ json settingsPayload(const Settings& m) {
       if (i != std::string::npos && i > 0) pages.push_back({ { "label", tr(l.substr(0, i)) }, { "file", tr(l.substr(i + 1)) } }); else pages.push_back({ { "label", "" }, { "file", l } }); } }
   json out = {
     { "aliasesExplicit", true }, { "fontSize", V("set-font") }, { "zoomFontSize", V("set-zoomfont") }, { "fontFamily", m.fontSource == "select" ? L("set-fontsel") : V("set-fontfamily") },
-    { "cwd", V("set-cwd") }, { "autoTrust", C("set-autotrust") }, { "resumeChoice", L("set-resume") }, { "animations", C("set-anim") }, { "auditorAutoSend", C("set-auditor-autosend") }, { "resumeAfterRestart", C("set-resume-after-restart") },
+    { "cwd", V("set-cwd") }, { "autoTrust", C("set-autotrust") }, { "resumeChoice", L("set-resume") }, { "animations", C("set-anim") }, { "stateLine", C("set-state-line") }, { "auditorAutoSend", C("set-auditor-autosend") }, { "resumeAfterRestart", C("set-resume-after-restart") },
     { "effortStyle", L("set-effort") }, { "sidebarSide", L("set-side") }, { "pinSide", L("set-pinside") }, { "driver", L("set-driver") }, { "bars", bars },
     { "barLabels", { { "time", C("set-lbl-time") }, { "day", C("set-lbl-day") } } }, { "barLabelMode", L("set-lbl-mode") },
     { "grid", { { "rows", V("set-grid-rows") }, { "cols", V("set-grid-cols") } } }, { "oneWindow", C("set-one-window") }, { "stepEscape", C("set-step-esc") },
@@ -374,6 +374,8 @@ void drawSettings(Gfx& g, const json& meta, const State& st, Settings& m, const 
     selectField(L"Pin sits on the", "set-pinside");
     selectField(L"Size is driven by", "set-driver");
     numField(L"Preview lines", { { "set-msg-normal", L"normal", nullptr }, { "set-msg-wide", L"wide", nullptr } });
+    checkField(L"A line under each tile's name: where its conversation stands", "set-state-line");
+    hint(L"The question a session asks you (its DECIDE, and the tile turns orange), else what it is waiting on, else Claude Code's recap, else the last paragraph of its last answer. The name is written from the first message and never changes; this line follows the conversation.");
     h3(L"Layout");
     hint(L"The terminal area is a grid of up to 4\x00D7" L"4. Place a session with the number keys (hold the cells you want, in reading order \x2014 1\x00A0" L"2\x00A0" L"3 top row, 4\x00A0" L"5\x00A0" L"6 next \x2014 and release) or by dragging a tile onto it. One shape for the whole deck; changing it clears the current arrangement.");
     numField(L"Grid", { { "set-grid-rows", L"rows", nullptr }, { "set-grid-cols", L"cols", nullptr } }, L"\x00D7");

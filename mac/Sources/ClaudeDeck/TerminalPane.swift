@@ -32,7 +32,9 @@ final class TerminalPane {
   private(set) var dirty: ClosedRange<Int>?
   var markedText = ""                           // an input method's composition, drawn at the cursor
   var exitLine: String?                         // "[process exited with code n]" (20-terminals.js deck.onExit)
-  var touched = false                           // a real key was pressed here: `userInput` was fired once
+  /// when a real key here last fired `userInput`. Every 5 s, not once (20-terminals.js term.onKey): the sleep rules
+  /// read it, and a one-shot let a session with a half-typed prompt look idle and be slept, text and all.
+  var inputNotedAt: TimeInterval = 0
   var cursorOn = true                           // the 600 ms blink's phase
   var title = ""                                // the OSC title (becomes the tile's title on a local deck)
   var bell = false
@@ -170,6 +172,8 @@ enum TerminalKeys {
     let n = db_key_bytes(key, mods, appCursor ? 1 : 0, &out, 16)
     return n < 0 ? nil : out.prefix(Int(n)).map { UInt8(bitPattern: $0) }
   }
+  /// a file dropped on a pane: its path quoted for the shell (20-terminals.js quotePath, POSIX)
+  static func quotePath(_ path: String) -> String { String(cString: db_quote_path(path, 0)) }
   /// xterm's paste: line ends to CR, bracketed when the application asked
   static func paste(_ text: String, bracketed: Bool) -> [UInt8] {
     var t = text; var n = 0

@@ -8,6 +8,7 @@
 #include "DeckBridge.h"
 #include "DeckBridgeHost.hpp"
 #include "KeychainNames.hpp"      // mac/Sources/DeckMacSeams: the pure half of the Keychain read
+#include "MacMemory.hpp"          // mac/Sources/DeckMacSeams: the pure half of the memory guard's reading
 #include "core/deck/ws.hpp"
 #include "core/deck/edition.hpp"
 #include "core/third_party/nlohmann/json.hpp"
@@ -487,6 +488,8 @@ int main(int argc, char** argv) {
     check("keys: paste — line ends become CR", std::string(p, n) == "a\rb\rc", std::string(p, n));
     p = db_paste_bytes("x\x1b[201~y", 8, 1, &n);
     check("keys: paste — bracketed, and it cannot end its own bracket", std::string(p, n) == "\x1b[200~xy\x1b[201~");
+    check("drop: a dropped file's path, quoted as 20-terminals.js quotePath (POSIX)", std::string(db_quote_path("/Users/juan/file.txt", 0)) == "/Users/juan/file.txt"
+      && std::string(db_quote_path("/Users/juan/My Files/it's.txt", 0)) == "'/Users/juan/My Files/it'\\''s.txt'" && std::string(db_quote_path(nullptr, 0)).empty());
     check("keys: the Mac window keys (lib/platform.js keyAction)", std::string(db_key_action("darwin", "b", "", DB_MOD_META)) == "sidebar" && std::string(db_key_action("darwin", "P", "", DB_MOD_META | DB_MOD_SHIFT)) == "palette"
       && std::string(db_key_action("darwin", "]", "", DB_MOD_META | DB_MOD_SHIFT)) == "next" && std::string(db_key_action("darwin", "f", "", DB_MOD_META | DB_MOD_CTRL)) == "fullscreen"
       && std::string(db_key_action("darwin", ",", "", DB_MOD_META)) == "settings" && std::string(db_key_action("darwin", "r", "", DB_MOD_META)) == "redraw"
@@ -521,7 +524,19 @@ int main(int argc, char** argv) {
       check("keychain: service names for '" + c["dir"].get<std::string>() + "'", json(got) == c["names"], json(got).dump());
     }
     check("keychain: the chunk accounts, and the limits keychainPayload enforces", deck::mac::keychainChunkAccounts(2) == std::vector<std::string>{ "claude-code-user#0", "claude-code-user#1" }
-      && deck::mac::keychainChunkAccounts(0).empty() && deck::mac::keychainChunkAccounts(257).empty() && deck::mac::keychainChunkAccounts(256).size() == 256); }
+      && deck::mac::keychainChunkAccounts(0).empty() && deck::mac::keychainChunkAccounts(257).empty() && deck::mac::keychainChunkAccounts(256).size() == 256);
+    // lib/platform.js KEYCHAIN_ACCOUNTS: "claude-code-user", then the OS user name (Claude Code 2.1.260 wrote it there)
+    check("keychain: the accounts tried, in order: claude-code-user, then the OS user name", deck::mac::keychainAccounts("juan") == std::vector<std::string>{ "claude-code-user", "juan" }
+      && deck::mac::keychainAccounts("") == std::vector<std::string>{ "claude-code-user" } && deck::mac::keychainAccounts("claude-code-user") == std::vector<std::string>{ "claude-code-user" });
+    check("keychain: the chunk accounts under the OS user name", deck::mac::keychainChunkAccounts(2, "juan") == std::vector<std::string>{ "juan#0", "juan#1" }); }
+
+  // ============================================================== the memory guard's reading on a Mac (lib/platform.js macMemoryFromLevel)
+  { const double GB16 = 16.0 * 1024 * 1024 * 1024; double used = -1, limit = -1;
+    // the numbers of lib/platform.js's own test (test/usage-unit.js): 44 % free on a 16 GB Mac is 56 % used, not pressure
+    check("memory: 44 % free on 16 GB -> 56 % used of 16 GB", deck::mac::macMemoryFromLevel(44, GB16, used, limit) && limit == GB16 && used == GB16 * (1 - 44.0 / 100) && used / limit < 0.9);
+    check("memory: 5 % free -> 95 % used (the guard still works)", deck::mac::macMemoryFromLevel(5, GB16, used, limit) && used / limit >= 0.9);
+    check("memory: no reading -> no guard (out of range, no RAM size)", !deck::mac::macMemoryFromLevel(-1, GB16, used, limit) && !deck::mac::macMemoryFromLevel(140, GB16, used, limit) && !deck::mac::macMemoryFromLevel(44, 0, used, limit));
+    check("memory: 0 and 100 are readings", deck::mac::macMemoryFromLevel(0, GB16, used, limit) && used == GB16 && deck::mac::macMemoryFromLevel(100, GB16, used, limit) && used == 0); }
 
   std::printf("%d passed, %d failed\n", passed, failed);
   return failed ? 1 : 0;

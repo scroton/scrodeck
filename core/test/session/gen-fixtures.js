@@ -191,7 +191,7 @@ const digest = s => ({ utf8Bytes: Buffer.byteLength(s, 'utf8'), fnv: fnv(s), ...
       steps.push({ restart, b64: buf.toString('base64'), polled, after: {
         title: tail.title, aiTitle: tail.aiTitle, customTitle: tail.customTitle, lastText: tail.lastText, lastRole: tail.lastRole, lastAt: tail.lastAt,
         lastAssistantAt: tail.lastAssistantAt, lastModel: tail.lastModel, lastEffort: tail.lastEffort, lastContextTokens: tail.lastContextTokens,
-        ultracode: tail.ultracode, ultracodeAt: tail.ultracodeAt, cwd: tail.cwd, lastPromptKind: tail.lastPromptKind, lastPromptAt: tail.lastPromptAt,
+        ultracode: tail.ultracode, ultracodeAt: tail.ultracodeAt, cwd: tail.cwd, lastPromptKind: tail.lastPromptKind, lastPromptAt: tail.lastPromptAt, recap: tail.recap,
         queries: queries.map(q => ({ since: q.since || 0, now: q.now || now, ultracodeSince: tail.ultracodeSince(q.since || 0), background: tail.background(q.since || 0, q.now || now) })),
       } });
     });
@@ -207,6 +207,14 @@ const digest = s => ({ utf8Bytes: Buffer.byteLength(s, 'utf8'), fnv: fnv(s), ...
     lines({ type: 'custom-title', customTitle: '' }),
     lines({ type: 'ai-title' }),
   ], { note: 'custom-title beats ai-title; an empty one clears it' });
+
+  run('the recap Claude Code writes when you step away', [
+    lines(user('go'), asst([{ type: 'text', text: 'Working on it.' }])),
+    lines({ type: 'system', subtype: 'away_summary', content: '  You asked for the export fix; it is half done. (disable recaps in /config)  ' }),
+    lines({ type: 'system', subtype: 'away_summary', content: '   ' }, { type: 'system', subtype: 'other', content: 'not a recap' }, { type: 'system', subtype: 'away_summary', content: 7 }),
+    lines(asst([{ type: 'text', text: 'Back: the export is fixed.' }])),
+    lines({ type: 'system', subtype: 'away_summary', content: 'A newer recap.' }, asst([{ type: 'thinking', thinking: 'no text block' }])),
+  ], { note: 'a recap is kept until a newer answer with text; a blank one, another subtype or a non-string changes nothing' });
 
   run('a plain exchange', [
     lines(user('please look at the export'), asst([{ type: 'text', text: '  Looking now.  ' }])),

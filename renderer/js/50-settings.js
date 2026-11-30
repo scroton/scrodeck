@@ -73,6 +73,7 @@ async function openSettings() {
   if ($('#set-away')) $('#set-away').value = s.awayMinutes ?? 30;   // lib/presence.js: the state file's 'away'
   $('#set-msg-normal').value = (s.msgLines || {}).normal ?? 3;
   $('#set-msg-wide').value = (s.msgLines || {}).wide ?? 10;
+  $('#set-state-line').checked = s.stateLine === true;
   const gr = s.grid || { rows: 2, cols: 2 };
   $('#set-grid-rows').value = gr.rows || 2;
   $('#set-grid-cols').value = gr.cols || 2;
@@ -221,7 +222,7 @@ $('#settings-save').addEventListener('click', async () => {
       bars[k] = { show: q('b-show').checked, name: q('b-name').value, from: q('b-from').value, to: q('b-to').value };
     }
     saved = await deck.saveSettings({
-      aliases, aliasesExplicit: true, fontSize: $('#set-font').value, zoomFontSize: $('#set-zoomfont').value, fontFamily: effectiveFont(), cwd: $('#set-cwd').value, autoTrust: $('#set-autotrust').checked, resumeChoice: $('#set-resume').value, animations: $('#set-anim').checked, auditorAutoSend: $('#set-auditor-autosend').checked, resumeAfterRestart: $('#set-resume-after-restart').checked,
+      aliases, aliasesExplicit: true, fontSize: $('#set-font').value, zoomFontSize: $('#set-zoomfont').value, fontFamily: effectiveFont(), cwd: $('#set-cwd').value, autoTrust: $('#set-autotrust').checked, resumeChoice: $('#set-resume').value, animations: $('#set-anim').checked, stateLine: $('#set-state-line').checked, auditorAutoSend: $('#set-auditor-autosend').checked, resumeAfterRestart: $('#set-resume-after-restart').checked,
       effortStyle: $('#set-effort').value, sidebarSide: $('#set-side').value, pinSide: $('#set-pinside').value, driver: $('#set-driver').value, bars,
       barLabels: { time: $('#set-lbl-time').checked, day: $('#set-lbl-day').checked },
       barLabelMode: $('#set-lbl-mode').value,
