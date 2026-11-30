@@ -126,6 +126,13 @@ void resizeLine(Line& l, int cols, const Cell& fill);
 int trimmedLength(const Line& l);
 void copyCellsFrom(Line& dst, const Line& src, int srcCol, int destCol, int length, bool reverse);
 void makeBlank(Line& l, int cols, const Cell& fill, bool wrapped);
+// ---- compact scrollback lines (2026-11-27). A line that has left the viewport of a buffer WITH scrollback keeps no
+// trailing blank default cells: its `cells` may be shorter than cols(), and every reader treats a column past
+// the stored length as a blank default cell (ch 0, width 1, no flags, default colours). Viewport rows are always
+// kept at full width. The alt buffer is never trimmed (it has no scrollback).
+bool isBlankDefault(const Cell& c);
+void trimLine(Line& l, int maxCols);                       // drop trailing blank default cells (and any past maxCols); frees the slack
+void expandLine(Line& l, int cols, const Cell& fill);      // back to at least `cols` cells
 
 // ---------------------------------------------------------------- buffer (buffer/Buffer.ts, BufferReflow.ts, CircularList.ts)
 struct Buffer {
@@ -150,6 +157,7 @@ struct Buffer {
   void push(Line&& l);                           // CircularList.push: drops the oldest line when full
   void trimStart(size_t n);
   void resize(int newCols, int newRows, const Cell& nullCell, int bufferServiceCols);
+  void normalizeLines(const Cell& fill);         // viewport rows full width, scrollback rows compact (see trimLine)
   void setupTabStops(int from = -1);             // -1 = clear and lay out every 8
   int prevStop(int x) const;
   int nextStop(int x) const;

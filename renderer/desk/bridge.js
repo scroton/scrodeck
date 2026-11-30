@@ -309,6 +309,7 @@
     renameTile: (id, title) => call('renameTile', id, title),
     pin: (id, pinned) => call('pin', id, pinned),
     reorder: (ids) => call('reorder', ids),
+    setTileModel: (id, change) => call('setTileModel', id, change || {}),
     setGroup: (id, group) => call('setGroup', id, group),
     setGroups: (names) => call('setGroups', names),
     onActivate: on('tiles:activate'),

@@ -130,6 +130,7 @@ void D::saveState(const json& extra) {
       { "pinned", t.s.pinned }, { "group", optJ(t.s.group) }, { "createdAt", numJ(t.createdAt) }, { "title", optJ(t.s.knownTitle) }, { "userTitle", optJ(t.s.userTitle) },
       { "asleep", t.s.asleep }, { "sleptAt", t.s.sleptAt != 0 ? numJ(t.s.sleptAt) : json() }, { "browser", t.s.browser ? json(*t.s.browser) : json() } };
     if (t.s.desk && !t.s.desk->empty()) o["desk"] = *t.s.desk;
+    if (t.s.kind == "claude") { o["model"] = optJ(t.s.model); o["effort"] = optJ(t.s.effort); }   // tilemodel.hpp: null = the account's default
     { const json p = pauses.saved(t.s.id); if (!p.is_null()) o["pause"] = p; }   // Pause / Pause until restart (pause.hpp)
     { const json a = auditors.saved(t.s.id); if (a.is_object()) for (auto it = a.begin(); it != a.end(); ++it) o[it.key()] = it.value(); }   // { auditor } | { child } (auditors.hpp)
     if (t.s.kind == "cloud") o["cloudId"] = optJ(t.s.cloudId);
@@ -397,6 +398,7 @@ json D::collectMeta() {
     session::TickEffects fx;
     t.meta = session::tileMeta(t.s, in, at, settings, &fx);
     if (!t.elsewhere.empty()) t.meta["elsewhere"] = t.elsewhere;   // the same-session guard: "deck" | "terminal"
+    if (t.diverged.is_object()) t.meta["diverged"] = t.diverged;   // a move refused as DIVERGED: both copies, for the strip
     if (t.s.kind == "cloud") { const json over = cloudMeta(t, c); for (auto it = over.begin(); it != over.end(); ++it) t.meta[it.key()] = it.value(); }
     if (opt.driverClaim) {
       // set while another KIND of screen drives this session's size: the size the pty is at — or is about to
@@ -553,6 +555,9 @@ std::string D::spawnTile(const SpawnSpec& spec, Tile* existing) {
   s.asleep = false; s.sleptAt = 0; s.waking = false;
   s.browser = spec.kind == "claude" ? (spec.hasBrowser ? spec.browser : hadBrowser) : std::nullopt;
   s.desk = spec.kind == "claude" ? (spec.hasDesk ? spec.desk : hadDesk) : std::nullopt;
+  // the tile's own model and effort stay across every start; a spawn is what applies a pending change
+  if (spec.kind != "claude") { s.model.reset(); s.effort.reset(); }
+  s.modelPending = false;
   tile->inShell = false;
   tile->direct = false; tile->claudeBound = false; tile->claudePid = 0; tile->claudeProcStart = json(); tile->followRefused.reset();
   tile->elsewhere.clear(); tile->elsewherePid = 0;          // the same-session guard's mark: every start looks again
@@ -618,10 +623,16 @@ std::string D::spawnTile(const SpawnSpec& spec, Tile* existing) {
       const Account* from = acctById(spec.moveFrom);
       std::string us = opt.userswitch; for (char& c : us) if (c == '\\') c = '/';
       launch.file = opt.bash;
-      launch.args = { us, "--start", acct->id, (from ? from->id : *spec.moveFrom) + " --resume " + (s.sessionId ? *s.sessionId : std::string("null")) };
+      launch.args = { us, "--start" };
+      if (spec.force) launch.args.push_back("--force");
+      launch.args.push_back(acct->id);
+      launch.args.push_back((from ? from->id : *spec.moveFrom) + " --resume " + (s.sessionId ? *s.sessionId : std::string("null")));
       launch.env = envFor(sm.env->environment(), *acct);
       envPut(launch.env, "USERSWITCH_ZSHRC", aliasFile);
       if (s.browser) envPut(launch.env, "CLAUDE_CODE_ENABLE_CFC", *s.browser ? "1" : "0");
+      // userswitch takes no flags: the tile's own model and effort ride in the environment (the next plain start uses the flags)
+      if (s.model && !s.model->empty()) envPut(launch.env, "ANTHROPIC_MODEL", *s.model);
+      if (s.effort && !s.effort->empty()) envPut(launch.env, "CLAUDE_CODE_EFFORT_LEVEL", *s.effort);
       if (s.desk && !s.desk->empty()) envPut(launch.env, "CLAUDE_ONCALL_KIND", *s.desk + "-desk");
       launch.cwd = s.cwd; launch.sessionId = s.sessionId ? *s.sessionId : std::string();
     } else if (spec.kind == "cloud") {
@@ -637,11 +648,15 @@ std::string D::spawnTile(const SpawnSpec& spec, Tile* existing) {
       in.sessionId = s.sessionId ? *s.sessionId : std::string();
       in.transcriptExists = !in.sessionId.empty() && !findTranscript(acct->dir, in.sessionId).empty();
       in.browser = s.browser; in.desk = s.desk; in.cwd = s.cwd; in.freshUuid = sm.random->uuid();
-      in.model = spec.model; in.prompt = spec.prompt;
+      in.model = !spec.model.empty() ? spec.model : (s.model ? *s.model : std::string());   // a desk launch's model wins for its one start
+      in.effort = s.effort ? *s.effort : std::string(); in.prompt = spec.prompt;
       launch = claudeLaunch(in);
       s.sessionId = launch.sessionId;
       tile->direct = spec.kind == "claude";   // the pty's pid is this claude.exe's (followTiles)
     }
+    // the account chose the fullscreen renderer: keep it on even when Claude Code's boot canary would fall back to the
+    // classic one for a launch (a PC reset or a deck that died left a start unfinished; lib/tuimode.js, main.js)
+    if (acct && spec.kind != "cloud") { std::string text; if (sm.files->read(joinPath(acct->dir, "settings.json"), text) && tuiFullscreen(text)) envPut(launch.env, kTuiFullscreenEnv, "1"); }
     for (const auto& kv : tileEnv(s.id, presenceFile())) envPut(launch.env, kv.first, kv.second);
     envPut(launch.env, "CLAUDE_DECK_USERDATA", stateDir);
     tile->lastLaunch = launch;
@@ -1336,6 +1351,7 @@ void D::restore() {
     if (js::truthy(js::get(s, "title"))) b.s.knownTitle = js::toString(js::get(s, "title"));
     if (js::truthy(js::get(s, "userTitle"))) b.s.userTitle = js::toString(js::get(s, "userTitle"));
     if (js::get(s, "browser").is_boolean()) b.s.browser = js::get(s, "browser").get<bool>();
+    if (!shell && !isCloud) { const std::string m = storedModel(js::get(s, "model")), e = storedEffort(js::get(s, "effort")); if (!m.empty()) b.s.model = m; if (!e.empty()) b.s.effort = e; }
     if (js::get(s, "desk").is_string() && !js::get(s, "desk").get<std::string>().empty()) b.s.desk = js::get(s, "desk").get<std::string>();
     // paused before the restart: a mark "until restart" resumes by itself; with settings.resumeAfterRestart (default on) every one does
     if (!shell && !isCloud) pauses.load(b.s.id, js::get(s, "pause"), js::get(settings, "resumeAfterRestart") != json(false));
@@ -1380,10 +1396,10 @@ void D::fail(const Client& c, const json& rid, const std::string& error) {
 }
 
 static const char* const REMOTE_ACTIONS[] = { "input", "askDraftGet", "askLogState", "askDraft", "askClear", "askDone", "userInput", "resize", "newTile", "closeTile",
-  "moveTile", "restartTile", "refreshTile", "renameTile", "pin", "setGroup", "setGroups", "viewHtml", "sessionHtml", "transcript", "externalSessions", "pastSessions",
+  "moveTile", "divergedChoice", "restartTile", "refreshTile", "renameTile", "pin", "setGroup", "setGroups", "viewHtml", "sessionHtml", "transcript", "externalSessions", "pastSessions",
   "adoptSession", "bringHere", "moveAll", "refreshUsage", "setDriver", "holdAdd", "triggersList", "triggerSet", "holdRemove", "getSettings", "saveSettings", "sleepTile", "wakeTile",
   "reorder", "saveAccounts", "nudge", "screenProbeReply", "triggerDeclare", "triggerRemove", "restartWhenQuiet", "restartNow", "updateLater", "pasteImage",
-  "pauseTile", "resumeTile", "pauseAll", "resumeAll", "makeAuditor", "unmakeAuditor", "setAuditorChild", "unchildTile", "auditorSend", "auditorDrop" };
+  "setTileModel", "pauseTile", "resumeTile", "pauseAll", "resumeAll", "makeAuditor", "unmakeAuditor", "setAuditorChild", "unchildTile", "auditorSend", "auditorDrop" };
 
 // main.js savePastedImage: png / jpeg / gif / webp, 20 MB at most, in <stateDir>/paste (the deck's own folder: the
 // core has no temp folder of its own). "" + why when refused.
@@ -1451,6 +1467,7 @@ void D::call(Client& c, const json& rid, const std::string& fn, const json& args
   } else if (fn == "wakeTile") { reply(c, rid, wakeTile(idArg(0), "asked"));
   } else if (fn == "renameTile") { renameTile(idArg(0), arg(1)); reply(c, rid, nullptr);
   } else if (fn == "pin") { reply(c, rid, setPinned(idArg(0), js::truthy(arg(1))));
+  } else if (fn == "setTileModel") { std::string why; const json r = setTileModel(idArg(0), arg(1), why); if (why.empty()) reply(c, rid, r); else fail(c, rid, why);
   } else if (fn == "reorder") { reorderPinned(arg(0)); reply(c, rid, nullptr);
   } else if (fn == "setGroup") { setTileGroup(idArg(0), arg(1)); reply(c, rid, nullptr);
   } else if (fn == "setGroups") { reply(c, rid, setGroups(arg(0)));
@@ -1502,6 +1519,7 @@ void D::call(Client& c, const json& rid, const std::string& fn, const json& args
   } else if (fn == "pastSessions") { reply(c, rid, pastSessions());
   } else if (fn == "adoptSession") { adoptSession(arg(0), later, laterErr);
   } else if (fn == "moveTile") { moveTile(idArg(0), idArg(1), arg(2), [later] { later(nullptr); }, laterErr);
+  } else if (fn == "divergedChoice") { divergedChoice(idArg(0), idArg(1), [later] { later(nullptr); }, laterErr);
   } else if (fn == "moveAll") { moveAll(idArg(0), idArg(1), js::truthy(arg(2)), arg(3), later, laterErr);
   } else if (fn == "saveAccounts") { const json out = saveAccountRows(arg(0)); pushMeta(); reply(c, rid, out);
   } else if (fn == "transcript") {
@@ -1648,8 +1666,8 @@ void D::noteReal(const std::string& what) {
 }
 std::string D::realChangeOf(const std::string& fn) {
   static const std::map<std::string, std::string> real = {
-    { "newTile", "a new tile" }, { "closeTile", "closed a tile" }, { "moveTile", "moved a tile to another account" }, { "renameTile", "renamed a tile" },
-    { "pin", "pinned a tile" }, { "reorder", "reordered the tiles" }, { "setGroup", "changed a tile's group" }, { "setGroups", "changed the groups" },
+    { "newTile", "a new tile" }, { "closeTile", "closed a tile" }, { "moveTile", "moved a tile to another account" }, { "divergedChoice", "decided a refused account move" }, { "renameTile", "renamed a tile" },
+    { "pin", "pinned a tile" }, { "setTileModel", "changed a tile's model or effort" }, { "reorder", "reordered the tiles" }, { "setGroup", "changed a tile's group" }, { "setGroups", "changed the groups" },
     { "saveSettings", "changed the settings" }, { "setDriver", "changed the settings" }, { "holdAdd", "a held prompt" }, { "holdRemove", "removed a held prompt" },
     { "triggerDeclare", "a trigger" }, { "triggerSet", "set a trigger" }, { "triggerRemove", "removed a trigger" },
     { "pauseTile", "paused a tile" }, { "resumeTile", "resumed a tile" }, { "pauseAll", "paused every session" }, { "resumeAll", "resumed every session" },
@@ -1716,6 +1734,7 @@ void D::shutdown() {
   if (started) sm.files->remove(joinPath(stateDir, "running.json"));     // markRunning(false): this is a quit, not a crash
   // main.js window-all-closed: no desk is opened by a deck on its way out; the skill opens its browser window
   // again once the deck is gone (deck.json removed, when it is ours); then the watchdog, then killAll
+  tileModelInbox.reset();
   deskInbox.reset();
   if (asks) { asks->flushDrafts(); asks->removeDeckFile(); }
   if (started) armExitWatchdog();
@@ -1766,6 +1785,7 @@ void Deck::start() {
     else if (!pub.empty()) { d->sharer->noteReal(pub); d->sharer->publish(true); }
     d->setTimer(onedeck::HEARTBEAT_MS, [this] { d->writeDeckMarker(true); d->publishShared(); }, onedeck::HEARTBEAT_MS);
   }
+  d->startTileModelInbox();
   d->startDeskInbox();                         // after the windows exist: a desk is placed in one
   if (d->sm.phone) d->sm.phone->sync(js::get(d->settings, "phone"));      // syncPhone()
   d->setTimer(META_INTERVAL_MS, [this] { d->pushMeta(); }, META_INTERVAL_MS);
@@ -1891,9 +1911,16 @@ void Deck::onPtyExit(uint64_t token, uint32_t exitCode) {
     t->s.running = false; t->s.exited = true; t->s.exitCode = (int)(int32_t)exitCode;
     // main.js onExit: a move that failed at once (userswitch refused) - the tile goes back to the account its session is in
     const std::optional<std::string> mvFrom = t->movePendingFrom; const double mvAt = t->movePendingAt;
-    t->movePendingFrom.reset(); t->movePendingAt = 0;
-    if (mvFrom && *t->s.exitCode != 0 && d->now() - mvAt < 120000 && accountById(d->accounts, *mvFrom)) { t->s.account = mvFrom; d->saveState(); }
-    d->toAll({ { "t", "exit" }, { "id", t->s.id }, { "exitCode", *t->s.exitCode } });
+    const std::string mvTo = t->movePendingTo;
+    t->movePendingFrom.reset(); t->movePendingAt = 0; t->movePendingTo.clear();
+    bool recovered = false;
+    if (mvFrom && *t->s.exitCode != 0 && d->now() - mvAt < 120000 && accountById(d->accounts, *mvFrom)) {
+      t->s.account = mvFrom; d->saveState();
+      // never a dead tile (2026-11-27): the refused move's session is whole on the source account; the tile starts
+      // it again there, and a DIVERGED refusal also shows both copies in a strip
+      try { d->recoverRefusedMove(*t, *mvFrom, mvTo, t->replay.all()); recovered = true; } catch (const std::exception& e) { d->logEvent("move", std::string("recovery failed: ") + e.what()); }
+    }
+    if (!recovered) d->toAll({ { "t", "exit" }, { "id", t->s.id }, { "exitCode", *t->s.exitCode } });
     if (t->s.kind == "cloud") d->cloudCreated(*t);            // `claude --cloud "<task>"` has exited: did it make a session?
     d->pushMeta();
   } else d->finishKill(token);                                 // a process the deck was ending: whoever waited continues

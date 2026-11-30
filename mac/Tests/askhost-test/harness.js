@@ -127,7 +127,7 @@ window.webkit = { messageHandlers: { deck: { postMessage: m => {
     deckIn({ op: 'open', mode: 'S1' });
     await sleep(60);
     check('one session\'s view: the bar', title() === 'Tile one asks', title());
-    check('one session\'s view: the hint', hint() === 'Cmd+Shift+A closes · Done sends that session its answers', hint());
+    check('one session\'s view: the hint', hint() === 'Cmd+Shift+Enter or Cmd+Shift+A closes · Done sends that session its answers', hint());
     const doneBtn = sec.querySelector('.ap-done');
     check('sent: Done reads Sent and is off', doneBtn.textContent === 'Sent' && doneBtn.disabled);
     check('sent: the round\'s note', /^Sent .*as its answers file: read-only, waiting for the session to read it$/.test(fr.parentNode.querySelector('.ap-rnote').textContent), fr.parentNode.querySelector('.ap-rnote').textContent);
@@ -142,7 +142,7 @@ window.webkit = { messageHandlers: { deck: { postMessage: m => {
     const lrow = $('.ap-lrow[data-id="ask_l1"]');
     check('log view: the answer lines (no page file)', !!lrow && lrow.querySelector('.ap-lines') && lrow.querySelector('.ap-lines').textContent === 'q1: yes\nq2: no');
     check('log view: the bar says read-only', / · answered .* · read-only$/.test(title()), title());
-    check('log view: the hint', hint() === 'Cmd+Shift+A closes · it shows here until the session asks again', hint());
+    check('log view: the hint', hint() === 'Cmd+Shift+Enter or Cmd+Shift+A closes · it shows here until the session asks again', hint());
     check('the session\'s section is gone', !$('.ap-sess[data-sid="S1"]'));
 
     // ---- Esc in the host document closes the pane
@@ -195,7 +195,7 @@ window.webkit = { messageHandlers: { deck: { postMessage: m => {
     check('guest: the frame was made afresh', !!fr3g && fr3g !== fr3);
     check('guest: Done and Discard off', sec2.querySelector('.ap-done').disabled && sec2.querySelector('.ap-discard').disabled);
     check('guest: the line says why', sec2.querySelector('.ap-flash').textContent === 'Read-only here: the office deck serves them. Answer on that deck, or in the session\'s terminal.', sec2.querySelector('.ap-flash').textContent);
-    check('guest: the hint', hint() === 'Cmd+Shift+A closes · read-only: the office deck serves them', hint());
+    check('guest: the hint', hint() === 'Cmd+Shift+Enter or Cmd+Shift+A closes · read-only: the office deck serves them', hint());
     const stg = await pageState(fr3g, 'ask_t3');
     check('guest: the page is loaded read-only', !!stg && stg.locked === true, stg);
     k = mark();

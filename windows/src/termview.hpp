@@ -115,6 +115,32 @@ class TermView {
     int sb = term.scrollbackSize();
     return i < sb ? term.scrollbackLine(i) : term.line(i - sb);
   }
+  // Output into this view's terminal. A view scrolled back keeps the SAME lines on screen (xterm.js: ydisp stays
+  // while ybase grows): each line pushed into the scrollback adds one to scrollOff. Pushed lines are counted, not the
+  // change in scrollbackSize(): at the cap (10,000) the size stops growing while lines are still pushed and the oldest
+  // trimmed. A selection is in absolute lines, so the trimmed lines shift it (a trim past it ends it).
+  void feed(const char* data, size_t n) {
+    const unsigned long long p0 = term.scrollbackPushed();
+    const int s0 = term.scrollbackSize();
+    term.feed(data, n);
+    const long long pushed = (long long)(term.scrollbackPushed() - p0);
+    const int sb = term.scrollbackSize();
+    if (pushed > 0 && scrollOff > 0) scrollOff = (int)std::min<long long>((long long)scrollOff + pushed, (long long)sb);
+    const long long trimmed = (long long)s0 + pushed - sb;   // lines that left the oldest end (a clear counts as all of them)
+    if (trimmed > 0 && sel.active) {
+      const long long ay = (long long)sel.ay - trimmed, by = (long long)sel.by - trimmed;
+      if (ay < 0 && by < 0) sel = Selection();
+      else { if (ay < 0) { sel.ay = 0; sel.ax = 0; } else sel.ay = (int)ay; if (by < 0) { sel.by = 0; sel.bx = 0; } else sel.by = (int)by; }
+    }
+    clampScroll();
+  }
+  // a resize reflows the normal buffer: the view and the selection stay valid, nothing more is promised
+  void resizeTerm(int cols, int rows) {
+    term.resize(cols, rows);
+    clampScroll();
+    if (sel.active && (sel.ay >= absLines() || sel.by >= absLines())) sel = Selection();
+  }
+  void clampScroll() { scrollOff = term.altScreen() ? 0 : std::max(0, std::min(term.scrollbackSize(), scrollOff)); }
   void scrollBy(int lines) {
     if (term.altScreen()) { scrollOff = 0; return; }
     scrollOff = std::max(0, std::min(term.scrollbackSize(), scrollOff + lines));

@@ -1712,11 +1712,231 @@ static void testAnswerer() {
   r.deck->shutdown();
 }
 
+// ---------------------------------------------------------------- a tile's own model and effort (tilemodel.hpp; 2026-11-24)
+static void testTileModel() {
+  Rig a; a.opt.allowClaude = true;
+  const ClientId w = a.boot();
+  const std::string setT = std::string(T_DIR) + P("\\settings.json"), setU = std::string(U_DIR) + P("\\settings.json");
+  a.files.put(setT, "{\"model\":\"claude-opus-5-5\"}"); a.files.put(setU, "{\"effortLevel\":\"high\"}");   // NOTHING below may write either
+  const std::string snap0 = a.files.get(setT) + "|" + a.files.get(setU);
+  const std::string id = a.claude(w); const std::string sid = str(a.tile(id)["sessionId"]);
+  a.transcript(T_DIR, sid, "t", "x");
+  a.advance(2100);
+  check("tile model: a start with no choice has no --model / --effort (the account's default)", a.ptys.spawned.size() == 1 && a.ptys.spawned[0].args == std::vector<std::string>{ "--session-id", sid } && a.tile(id)["modelPin"].is_null() && a.tile(id)["effortPin"].is_null() && a.fresh()["modelOption"] == true);
+  // a busy tile: stored and saved at once, the restart waits for the next idle
+  a.record(T_DIR, ptyOf(a, sid)->pid(), sid, "busy");
+  a.advance(1000);
+  const size_t n0 = a.ptys.spawned.size();
+  const json r1 = a.call(w, "setTileModel", { id, { { "model", "sonnet" }, { "effort", "medium" } } });
+  check("tile model: setTileModel answers with the full id and when it applies", r1["result"]["ok"] == true && r1["result"]["model"] == "claude-sonnet-5-5" && r1["result"]["effort"] == "medium" && r1["result"]["applies"] == "at the next idle (never mid-turn)", r1.dump());
+  json t = a.tile(id);
+  check("tile model: the meta shows the pin and the pending change", t["modelPin"] == "claude-sonnet-5-5" && t["effortPin"] == "medium" && t["modelPending"] == true, t.dump());
+  { const json saved = a.tilesFile()["tiles"][0]; check("tile model: tiles.json carries model and effort", saved["model"] == "claude-sonnet-5-5" && saved["effort"] == "medium", saved.dump()); }
+  a.advance(8000);
+  check("tile model: a busy tile is NOT restarted", a.ptys.spawned.size() == n0 && !ptyOf(a, sid)->killed && ptyOf(a, sid)->typed().find('\x03') == std::string::npos && a.tile(id)["modelPending"] == true);
+  a.clock.t += 10; a.record(T_DIR, ptyOf(a, sid)->pid(), sid, "idle");
+  a.advance(2100); a.advance(3500);
+  check("tile model: at the next idle the same session is resumed with --model <id> --effort <level>", a.ptys.spawned.size() == n0 + 1
+    && a.ptys.spawned.back().args == std::vector<std::string>{ "--resume", sid, "--model", "claude-sonnet-5-5", "--effort", "medium" }, js::toString(json(a.ptys.spawned.back().args)));
+  check("tile model: pending is over, the pin stays", a.tile(id)["modelPending"] == false && a.tile(id)["modelPin"] == "claude-sonnet-5-5");
+  // refused values and a shell tile
+  check("tile model: an unknown model is refused", a.call(w, "setTileModel", { id, { { "model", "gpt-9" } } })["error"].get<std::string>().rfind("unknown model", 0) == 0 && a.tile(id)["modelPin"] == "claude-sonnet-5-5");
+  { const std::string sh = a.shell(w); check("tile model: a shell tile has none", a.call(w, "setTileModel", { sh, { { "model", "sonnet" } } })["error"] == "only a Claude tile has a model and effort"); }
+  // the session's own request: the inbox, applied once, answered
+  const std::string dir = P("C:\\state\\tile-model");
+  const std::string rid1 = "tm-20261124T120000Z-abcd";
+  a.files.put(dir + P("\\") + rid1 + ".request.json", json{ { "v", 1 }, { "kind", "tile-model" }, { "id", rid1 }, { "tile", id }, { "effort", "low" }, { "by", "session:x" } }.dump());
+  const size_t n1 = a.ptys.spawned.size();
+  a.advance(2000);
+  { const json ack = json::parse(a.files.get(dir + P("\\") + rid1 + ".ack.json"));
+    check("tile model: a session's request is picked up and answered once", ack["ok"] == true && ack["effort"] == "low" && ack["model"] == "claude-sonnet-5-5" && ack["tileId"] == id && !a.files.has(dir + P("\\") + rid1 + ".request.json") && !a.files.has(dir + P("\\") + rid1 + ".taken.json"), ack.dump()); }
+  check("tile model: ...stored, pending (this tile is not idle after its start yet)", a.tile(id)["effortPin"] == "low" && a.tile(id)["modelPending"] == true && a.ptys.spawned.size() == n1);
+  const std::string rid2 = "tm-20261124T120001Z-abce";
+  a.files.put(dir + P("\\") + rid2 + ".request.json", json{ { "v", 1 }, { "kind", "tile-model" }, { "id", rid2 }, { "tile", "aaaaaaaa-0000-4000-8000-000000000000" }, { "model", "opus" } }.dump());
+  a.advance(2000);
+  check("tile model: a request for a tile this deck does not have is refused with the reason", json::parse(a.files.get(dir + P("\\") + rid2 + ".ack.json"))["error"] == "this deck has no such tile");
+  a.clock.t += 10; a.record(T_DIR, ptyOf(a, sid)->pid(), sid, "idle");
+  a.advance(2100); a.advance(3500);
+  check("tile model: the pending low is applied at idle", a.ptys.spawned.back().args == std::vector<std::string>{ "--resume", sid, "--model", "claude-sonnet-5-5", "--effort", "low" }, js::toString(json(a.ptys.spawned.back().args)));
+  // back to the default: no flags on the next start
+  a.call(w, "setTileModel", { id, { { "default", true } } });
+  a.clock.t += 10; a.record(T_DIR, ptyOf(a, sid)->pid(), sid, "idle");
+  a.advance(2100); a.advance(3500);
+  check("tile model: Account default removes both flags", a.ptys.spawned.back().args == std::vector<std::string>{ "--resume", sid } && a.tile(id)["modelPin"].is_null() && a.tile(id)["effortPin"].is_null(), js::toString(json(a.ptys.spawned.back().args)));
+  { const json saved = a.tilesFile()["tiles"][0]; check("tile model: ...and tiles.json says null", saved["model"].is_null() && saved["effort"].is_null(), saved.dump()); }
+  // it survives a deck restart
+  a.call(w, "setTileModel", { id, { { "model", "haiku" } } });
+  a.clock.t += 10; a.record(T_DIR, ptyOf(a, sid)->pid(), sid, "idle");
+  a.advance(2100); a.advance(3500);
+  check("tile model: no account's settings.json was written", a.files.get(setT) + "|" + a.files.get(setU) == snap0);
+  a.deck->shutdown();
+  Rig b; b.opt.allowClaude = true; b.files.files = a.files.files; b.clock.t = a.clock.t + 60000;
+  for (auto it = b.files.files.begin(); it != b.files.files.end();) { if (it->first.find(P("\\sessions\\")) != std::string::npos) it = b.files.files.erase(it); else ++it; }
+  b.make();
+  const ClientId w2 = b.deck->addWindow();
+  b.deck->start(); b.call(w2, "deskInit");
+  b.advance(4000);
+  check("tile model: a deck restart resumes the tile with its choice", !b.ptys.spawned.empty() && b.ptys.spawned[0].args == std::vector<std::string>{ "--resume", sid, "--model", "claude-haiku-5-5" } && b.tile(id)["modelPin"] == "claude-haiku-5-5", b.ptys.spawned.empty() ? "none" : js::toString(json(b.ptys.spawned[0].args)));
+  b.deck->shutdown();
+  // an account move keeps it: userswitch takes no flags, so the environment carries it
+  Rig c; c.opt.allowClaude = true;
+  const ClientId w3 = c.boot();
+  const std::string cid = c.claude(w3); const std::string csid = str(c.tile(cid)["sessionId"]);
+  c.transcript(T_DIR, csid, "t", "x"); c.advance(2100);
+  c.call(w3, "setTileModel", { cid, { { "model", "fable" }, { "effort", "max" } } });
+  c.call(w3, "moveTile", { cid, "claudeu" }, 3000);
+  const PtySpawn& mv = c.ptys.spawned.back();
+  check("tile model: an account move keeps the override (ANTHROPIC_MODEL / CLAUDE_CODE_EFFORT_LEVEL ride, the tile keeps its fields)", mv.file == P("C:\\Git\\bin\\bash.exe") && hasEnv(mv.env, "ANTHROPIC_MODEL", "claude-fable-5-2") && hasEnv(mv.env, "CLAUDE_CODE_EFFORT_LEVEL", "max")
+    && c.tile(cid)["account"] == "claudeu" && c.tile(cid)["modelPin"] == "claude-fable-5-2" && c.tile(cid)["effortPin"] == "max");
+  c.deck->shutdown();
+}
+
+// ---------------------------------------------------------------- a move userswitch refuses as DIVERGED (2026-11-27)
+// A refused move never leaves a dead tile: it starts the source session again on the source account, and a strip (meta
+// `diverged`) says what each copy holds; its three buttons: Stay, Move anyway (--force) and Use the target's copy (the
+// source backed up first). The userswitch is a FAKE: the pty it runs prints userswitch's refusal text and exits 1.
+static std::string uline(const std::string& u, const std::string& ts) { return "{\"uuid\":\"" + u + "\",\"timestamp\":\"" + ts + "\",\"type\":\"user\"}\n"; }
+static const char* const kRefusal = "userswitch: SID already exists under claudeu and has DIVERGED from the source.\r\n  target last active: 2026-11-23T17:46:12Z  (has messages the source does not)\r\n  source last active: 2026-11-27T20:06:25Z\r\n  The target may hold newer or forked work, so it is NOT overwritten.\r\n";
+struct DivSetup { std::string id, sid, srcFile, tgtFile, srcText, tgtText; };
+static DivSetup divSetup(Rig& r, ClientId w) {
+  DivSetup x;
+  x.id = r.claude(w); x.sid = str(r.tile(x.id)["sessionId"]);
+  const std::string shared = uline("s1", "2026-11-20T10:00:00.000Z") + uline("s2", "2026-11-20T10:01:00.000Z") + uline("s3", "2026-11-20T10:02:00.000Z");
+  x.srcText = shared + uline("a1", "2026-11-27T20:01:00.000Z") + uline("a2", "2026-11-27T20:02:00.000Z") + uline("a3", "2026-11-27T20:03:00.000Z") + uline("a4", "2026-11-27T20:06:25.765Z");
+  x.tgtText = shared + uline("t1", "2026-11-23T17:45:00.000Z") + uline("t2", "2026-11-23T17:46:12.000Z");
+  x.srcFile = r.transcriptPath(T_DIR, x.sid); x.tgtFile = r.transcriptPath(U_DIR, x.sid);
+  r.files.put(x.srcFile, x.srcText); r.files.put(x.tgtFile, x.tgtText);
+  r.advance(2100);
+  return x;
+}
+// the move to claudeu: the userswitch pty prints `text` (SID replaced) and exits 1
+static void divRefuse(Rig& r, ClientId w, const DivSetup& x, const std::string& text) {
+  r.call(w, "moveTile", { x.id, "claudeu" }, 3000);
+  fake::Pty* us = r.ptys.last();
+  std::string t = text; const size_t at = t.find("SID"); if (at != std::string::npos) t.replace(at, 3, x.sid);
+  r.feed(us, t);
+  r.ptys.exits.emplace_back(us->token, 1); r.advance(300);
+}
+static void testDivergedMove() {
+  auto last = [](Rig& r) -> const PtySpawn& { return r.ptys.spawned.back(); };
+
+  // ---- refused as DIVERGED, then Stay
+  { Rig r; r.opt.allowClaude = true;
+    const ClientId w = r.boot();
+    const DivSetup x = divSetup(r, w);
+    const size_t before = r.ptys.spawned.size();
+    divRefuse(r, w, x, kRefusal);
+    const json t = r.tile(x.id);
+    check("diverged: the tile is started again on the SOURCE account (`--resume <id>`, the source's config dir), not dead",
+      r.ptys.spawned.size() == before + 2 && last(r).file == P("C:\\bin\\claude.exe") && last(r).args == std::vector<std::string>{ "--resume", x.sid } && hasEnv(last(r).env, "CLAUDE_CONFIG_DIR", T_DIR)
+      && t["account"] == "claudet" && t["exited"] == false, t.dump());
+    const json d = t["diverged"];
+    check("diverged: the strip's data: only-source 4, only-target 2, shared 3, both sizes", d.is_object() && d["source"]["only"] == 4 && d["target"]["only"] == 2 && d["shared"] == 3
+      && d["source"]["size"].get<double>() == (double)x.srcText.size() && d["target"]["size"].get<double>() == (double)x.tgtText.size(), d.dump());
+    check("diverged: when each copy was last active (UTC) and the two sides' accounts",
+      d["source"]["lastText"] == "2026-11-27 20:06 UTC" && d["target"]["lastText"] == "2026-11-23 17:46 UTC" && d["source"]["account"] == "claudet" && d["target"]["account"] == "claudeu" && d["target"]["sizeText"].is_string(), d.dump());
+    check("diverged: neither copy was touched by the refusal", r.files.get(x.srcFile) == x.srcText && r.files.get(x.tgtFile) == x.tgtText);
+    check("diverged: the window is not told the tile exited", r.count(w, "exit", x.id) == 0);
+    const size_t n = r.ptys.spawned.size();
+    const json stay = r.call(w, "divergedChoice", { x.id, "stay" });
+    r.advance(500);
+    check("diverged: Stay closes the strip; the tile keeps running on the source and nothing restarts", stay["t"] == "ok" && r.tile(x.id)["diverged"].is_null() && r.ptys.spawned.size() == n && r.tile(x.id)["account"] == "claudet" && r.tile(x.id)["exited"] == false, r.tile(x.id).dump());
+    check("diverged: a second answer has nothing to decide", r.call(w, "divergedChoice", { x.id, "force" })["error"] == "nothing to decide on this tile");
+    r.deck->shutdown(); }
+
+  // ---- Move anyway: the same move with --force
+  { Rig r; r.opt.allowClaude = true;
+    const ClientId w = r.boot();
+    const DivSetup x = divSetup(r, w);
+    divRefuse(r, w, x, kRefusal);
+    const size_t before = r.ptys.spawned.size();
+    r.call(w, "divergedChoice", { x.id, "force" }, 3000);
+    check("diverged: Move anyway runs userswitch --start --force <to> \"<from> --resume <id>\" in Git Bash under the target account",
+      r.ptys.spawned.size() == before + 1 && last(r).file == P("C:\\Git\\bin\\bash.exe")
+      && last(r).args == std::vector<std::string>{ P("C:/home/.local/bin/userswitch"), "--start", "--force", "claudeu", "claudet --resume " + x.sid } && hasEnv(last(r).env, "CLAUDE_CONFIG_DIR", U_DIR), js::toString(json(last(r).args)));
+    check("diverged: the strip is gone and the tile shows the target account", r.tile(x.id)["diverged"].is_null() && r.tile(x.id)["account"] == "claudeu");
+    // a forced move that is refused too: back on the source, the strip returns
+    fake::Pty* us = r.ptys.last();
+    r.feed(us, std::string("userswitch: ") + x.sid + " already exists under claudeu and has DIVERGED from the source.\r\n");
+    r.ptys.exits.emplace_back(us->token, 1); r.advance(300);
+    check("diverged: a forced move that is refused again also leaves the tile alive on the source, strip back", r.tile(x.id)["account"] == "claudet" && r.tile(x.id)["exited"] == false && r.tile(x.id)["diverged"].is_object());
+    r.deck->shutdown(); }
+
+  // ---- Use the target's copy: the source is backed up first, then the target's copy resumes as it is
+  { Rig r; r.opt.allowClaude = true;
+    const ClientId w = r.boot();
+    const DivSetup x = divSetup(r, w);
+    divRefuse(r, w, x, kRefusal);
+    const size_t before = r.ptys.spawned.size();
+    const uint64_t oldPty = r.ptys.last()->token;
+    r.call(w, "divergedChoice", { x.id, "target" }, 3000);
+    std::string bak; const std::string prefix = x.srcFile + ".superseded-";
+    for (const auto& kv : r.files.files) if (kv.first.compare(0, prefix.size(), prefix) == 0) bak = kv.first;
+    check("diverged: Use the target's copy backs the SOURCE copy up next to itself, <id>.jsonl.superseded-<UTC stamp>, every entry in it",
+      !bak.empty() && bak.size() == prefix.size() + 16 && bak.back() == 'Z' && r.files.get(bak) == x.srcText && r.files.get(x.srcFile) == x.srcText, bak);
+    check("diverged: the running source process was ended first", r.ptys.wasKilled(oldPty));
+    check("diverged: then the tile resumes the TARGET's copy as it is: `--resume <id>` under the target's config dir, no userswitch",
+      r.ptys.spawned.size() == before + 1 && last(r).file == P("C:\\bin\\claude.exe") && last(r).args == std::vector<std::string>{ "--resume", x.sid } && hasEnv(last(r).env, "CLAUDE_CONFIG_DIR", U_DIR), js::toString(json(last(r).args)));
+    check("diverged: the target copy is exactly as it was; the strip is gone; the tile is on the target account", r.files.get(x.tgtFile) == x.tgtText && r.tile(x.id)["diverged"].is_null() && r.tile(x.id)["account"] == "claudeu" && r.tile(x.id)["exited"] == false, r.tile(x.id).dump());
+    r.deck->shutdown(); }
+
+  // ---- any other refusal: the tile comes back on the source, with no strip
+  { Rig r; r.opt.allowClaude = true;
+    const ClientId w = r.boot();
+    const DivSetup x = divSetup(r, w);
+    const size_t before = r.ptys.spawned.size();
+    divRefuse(r, w, x, "userswitch: some other refusal\r\n");
+    check("refused (not DIVERGED): the tile is started again on the source, alive, with no strip",
+      r.ptys.spawned.size() == before + 2 && last(r).args == std::vector<std::string>{ "--resume", x.sid } && hasEnv(last(r).env, "CLAUDE_CONFIG_DIR", T_DIR) && r.tile(x.id)["account"] == "claudet" && r.tile(x.id)["exited"] == false && r.tile(x.id)["diverged"].is_null(), r.tile(x.id).dump());
+    r.deck->shutdown(); }
+}
+
+// ---- the fullscreen renderer an account chose (lib/tuimode.js, main.js; 2026-11-29): a Claude start on an account
+// whose settings.json says "tui": "fullscreen" carries CLAUDE_CODE_NO_FLICKER=1, so Claude Code's boot canary cannot put
+// it in the classic renderer after a PC reset or a dead deck. Read at every start; never for a shell; classic and
+// "never chose" are left alone.
+static void testFullscreenTui() {
+  Rig r; r.opt.allowClaude = true;
+  const ClientId w = r.boot();
+  const std::string tSettings = std::string(T_DIR) + P("\\settings.json"), uSettings = std::string(U_DIR) + P("\\settings.json");
+  // a refresh ends the process first (Claude Code is asked to exit, then killed after a grace): wait for exactly one new start
+  auto refresh = [&](const std::string& tid, bool& one) -> const PtySpawn& {
+    const size_t n0 = r.ptys.spawned.size();
+    r.call(w, "refreshTile", { tid, json::object() }, 3000);
+    one = r.ptys.spawned.size() == n0 + 1;
+    return r.ptys.spawned.back();
+  };
+  r.files.put(tSettings, "{\n  \"model\": \"opus\",\n  \"tui\": \"fullscreen\"\n}");
+  const std::string id = r.claude(w);
+  check("fullscreen tui: a Claude start on an account set to fullscreen carries CLAUDE_CODE_NO_FLICKER=1", hasEnv(r.ptys.spawned.back().env, "CLAUDE_CODE_NO_FLICKER", "1") && hasEnv(r.ptys.spawned.back().env, "CLAUDE_CONFIG_DIR", T_DIR));
+  const std::string onU = r.claude(w, "claudeu");
+  check("fullscreen tui: an account with no settings.json is left to Claude Code", noEnv(r.ptys.spawned.back().env, "CLAUDE_CODE_NO_FLICKER") && hasEnv(r.ptys.spawned.back().env, "CLAUDE_CONFIG_DIR", U_DIR));
+  bool one = false;
+  r.files.put(uSettings, "{\"tui\":\"default\"}");
+  { const PtySpawn& sp = refresh(onU, one);
+    check("fullscreen tui: an account set to classic is left classic", one && hasEnv(sp.env, "CLAUDE_CONFIG_DIR", U_DIR) && noEnv(sp.env, "CLAUDE_CODE_NO_FLICKER")); }
+  r.files.put(uSettings, "{\"tui\":\"fullscreen\"}");
+  { const PtySpawn& sp = refresh(onU, one);
+    check("fullscreen tui: read again at every start (the account switched to fullscreen: the next start carries it)", one && hasEnv(sp.env, "CLAUDE_CONFIG_DIR", U_DIR) && hasEnv(sp.env, "CLAUDE_CODE_NO_FLICKER", "1")); }
+  r.files.put(tSettings, "{\"tui\":");
+  { const PtySpawn& sp = refresh(id, one);
+    check("fullscreen tui: a broken settings.json is not fullscreen", one && hasEnv(sp.env, "CLAUDE_CONFIG_DIR", T_DIR) && noEnv(sp.env, "CLAUDE_CODE_NO_FLICKER")); }
+  // a move to claudeu (fullscreen): userswitch execs `claude --resume` in the target account with the same environment
+  r.files.put(tSettings, "{\"tui\":\"default\"}");
+  r.transcript(T_DIR, str(r.tile(id)["sessionId"]), "x", "y");
+  r.call(w, "moveTile", { id, "claudeu" }, 3000);
+  const PtySpawn& mv = r.ptys.spawned.back();
+  check("fullscreen tui: a move runs userswitch under the TARGET account's choice (fullscreen there)", mv.file == P("C:\\Git\\bin\\bash.exe") && hasEnv(mv.env, "CLAUDE_CONFIG_DIR", U_DIR) && hasEnv(mv.env, "CLAUDE_CODE_NO_FLICKER", "1"), js::toString(json(mv.args)));
+  r.shell(w);
+  check("fullscreen tui: a shell tile never gets it", noEnv(r.ptys.spawned.back().env, "CLAUDE_CODE_NO_FLICKER"));
+  r.deck->shutdown();
+}
+
 void testScenarios(const std::string& fx, const std::string&) {
   if (!want("deck")) return;
   scenario("one window", testOneWindow); scenario("restart", testRestart); scenario("claude", [&] { testClaude(fx); });
   scenario("quiet and sleep", testQuietAndSleep); scenario("clients", testClients); scenario("sessions", testSessions); scenario("presence", testPresence); scenario("labels", testLabelFallback);
   scenario("real runs", [&] { testRealRuns(fx); }); scenario("restore refresh", testRestoreRefresh); scenario("pause", testPause); scenario("pause + clear", testPauseClear); scenario("pause mark", testPauseMark); scenario("pause resume setting", testPauseResumeSetting); scenario("follow", testFollow);
   scenario("auditors (pure)", testAuditorsPure); scenario("auditors", testAuditors); scenario("auditor leaves", testAuditorLeaves); scenario("auditor urgent", testAuditorUrgent);
-  scenario("answerer", testAnswerer);
+  scenario("answerer", testAnswerer); scenario("tile model", testTileModel); scenario("diverged move", testDivergedMove); scenario("fullscreen tui", testFullscreenTui);
 }

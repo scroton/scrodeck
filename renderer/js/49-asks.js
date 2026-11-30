@@ -299,7 +299,7 @@ function paintAskPane() {
   if (askPaneMode === 'all') bar.textContent = state.asks.length ? `Asks · ${state.asks.length} session${state.asks.length === 1 ? '' : 's'} waiting` : 'Asks · nothing waiting';
   else if (lid) { const e = state.askLog.find(x => x.id === lid); bar.textContent = e ? `${askLogName(e)} · answered ${askTime(e.at)} · read-only` : 'Answered'; }
   else { const s = askSession(askPaneMode); bar.textContent = s ? `${askName(s)} asks` : 'Asks'; }
-  const key = askPaneMode === 'all' ? `${askKh().zoom || 'F6'} or ${askKh().asks || 'F7'}` : (askKh().asks || 'F7');
+  const key = `${askKh().zoom || 'F6'} or ${askKh().asks || 'F7'}`;   // both close every ask screen (asksZoom, asksKey; 2026-11-29)
   hint.textContent = lid ? `${key} closes · it shows here until the session asks again` : `${key} closes · Done sends that session its answers`;
 }
 function askLogName(e) { const t = askTileOf(e.sessionId); return t ? tileTitle(t) : (e.title || e.name); }
@@ -494,8 +494,11 @@ async function askDiscard(sid) {
 }
 
 // ---- keys: F6 on the asks tile answers (25-layout.js asks first), F7 / Cmd+Shift+A one session's
+// Any ask screen that is open - every session's, one session's questions, or its last answers - closes on F6, the key
+// that opens it (2026-11-29: "f6 when pressed from the ask screen to close the ask screen"; it used to close only
+// every session's, and on one session's screen F6 zoomed the selected tile instead).
 function asksZoom() {
-  if (askPaneMode === 'all') { closeAskPane(); return true; }
+  if (askPaneMode) { closeAskPane(); return true; }
   if (asksFocused) { openAskPane('all', asksPick); return true; }
   return false;
 }

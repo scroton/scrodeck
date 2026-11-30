@@ -425,7 +425,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
       pane.asksBlur(); pane.closePane();
       check("closed; the terminal has the keys back", !pane.isOpen() && app.focusTerminal == 1, std::to_string(app.focusTerminal));
       pane.asksKey("t1");
-      check("F7 on the tile opens its session's asks", pane.isOpen() && pane.mode() == S2 && pane.barTitle() == "Bug queue asks" && pane.barHint() == "F7 closes \xC2\xB7 Done sends that session its answers", pane.barTitle() + " / " + pane.barHint());
+      check("F7 on the tile opens its session's asks", pane.isOpen() && pane.mode() == S2 && pane.barTitle() == "Bug queue asks" && pane.barHint() == "F6 or F7 closes \xC2\xB7 Done sends that session its answers", pane.barTitle() + " / " + pane.barHint());
       mark = GetTickCount(); r1.clear(); flag = false;
     }, [&] {
       if (GetTickCount() - mark < 500) return false;
@@ -456,7 +456,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
       if (r2.empty()) { pollHost("(function(){var r=document.querySelector('.ap-recent');return r.hidden+'|'+r.querySelector('.ap-rhead').hidden+'|'+r.querySelectorAll('.ap-lrow.open iframe').length+'|'+r.querySelector('.ap-lrow .ap-meta').textContent+'|'+document.querySelectorAll('section.ap-sess:not(.ap-recent):not([hidden])').length})()", &r2); return false; }
       if (mark != 1) {
         mark = 1;
-        check("bar: answered, read-only", pane.barTitle().rfind("Bug queue \xC2\xB7 answered ", 0) == 0 && pane.barTitle().find(" \xC2\xB7 read-only") != std::string::npos && pane.barHint() == "F7 closes \xC2\xB7 it shows here until the session asks again", pane.barTitle() + " / " + pane.barHint());
+        check("bar: answered, read-only", pane.barTitle().rfind("Bug queue \xC2\xB7 answered ", 0) == 0 && pane.barTitle().find(" \xC2\xB7 read-only") != std::string::npos && pane.barHint() == "F6 or F7 closes \xC2\xB7 it shows here until the session asks again", pane.barTitle() + " / " + pane.barHint());
         check("the answered page shows locked, with what was sent", S(r1) == "true|add 200 MB", r1);
         check("the log view: one open row with its frame, no list header, no waiting section", S(r2).rfind("false|true|1|bug-queue \xC2\xB7 round 1 \xC2\xB7 1 answer \xC2\xB7 saved to a file, named in one line ", 0) == 0 && S(r2).size() > 4 && S(r2).substr(S(r2).size() - 2) == "|0", r2);
         app.capture(L"asks-5-log", [&] { flag = true; });
@@ -485,6 +485,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
       check("F6 closes", pane.asksZoom() && !pane.isOpen());
       pane.asksBlur();
       check("F6 is not the asks' when the tile is not selected", !pane.asksZoom());
+      // 2026-11-29: F6 from ANY ask screen closes it (it closed only every session's; one session's zoomed the tile)
+      { const json ask1 = json{ { "id", "tx" }, { "kind", "claude" }, { "sessionId", S1 } }, last2 = json{ { "id", "t1" }, { "kind", "claude" }, { "sessionId", S2 } };
+        check("one session's questions: the bar says F6 closes too", pane.openFor(&ask1) && pane.isOpen() && pane.mode() == S1 && pane.barHint() == "F6 or F7 closes \xC2\xB7 Done sends that session its answers", pane.barHint());
+        check("F6 closes one session's questions", pane.isOpen() && pane.asksZoom() && !pane.isOpen(), pane.mode());
+        check("one session's last answers: the bar says F6 closes too", pane.openFor(&last2) && pane.isOpen() && pane.mode().rfind("log:", 0) == 0 && pane.barHint() == "F6 or F7 closes \xC2\xB7 it shows here until the session asks again", pane.barHint());
+        check("F6 closes one session's last answers (read-only)", pane.isOpen() && pane.asksZoom() && !pane.isOpen(), pane.mode());
+        check("F6 with nothing open and the tile not selected is still the zoom's", !pane.asksZoom()); }
       asks::MenuItem mi = pane.menuItem(json{ { "id", "t1" }, { "kind", "claude" }, { "sessionId", S2 } });
       check("tile menu: its last answers", mi.has && mi.label == "Its last answers (read-only)  F7", mi.label);
       asks::MenuItem m2 = pane.menuItem(json{ { "id", "tx" }, { "kind", "claude" }, { "sessionId", S1 } });

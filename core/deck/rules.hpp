@@ -68,7 +68,8 @@ struct ClaudeLaunchInput {
   bool transcriptExists = false;          // findTranscript(account.dir, sessionId): only then can it --resume
   std::optional<bool> browser;            // true --chrome, false --no-chrome, unset = the account's default
   std::optional<std::string> desk;        // a desk the on-call opened: CLAUDE_ONCALL_KIND=<desk>-desk
-  std::string model, prompt;              // this start only (a desk's first message)
+  std::string model, prompt;              // model: the start's own (a desk's) else the tile's; prompt: this start only (a desk's first message)
+  std::string effort;                     // the tile's own --effort (tilemodel.hpp); "" = the account's default
   std::string cwd;
   std::string freshUuid;                  // crypto.randomUUID(), used when sessionId is ""
 };
@@ -80,6 +81,13 @@ struct ClaudeLaunch {
   std::string sessionId;                  // what the tile's sessionId is after the spawn
 };
 ClaudeLaunch claudeLaunch(const ClaudeLaunchInput& in);
+
+// lib/tuimode.js tuiFullscreen: the text of an account's settings.json -> true only when it asks for Claude Code's
+// fullscreen renderer ("tui": "fullscreen"). Such an account's Claude sessions start with CLAUDE_CODE_NO_FLICKER=1
+// (kTuiFullscreenEnv), which Claude Code ranks above its boot canary: a PC reset or a deck that died no longer makes
+// the next session on that account come up in the classic renderer (2026-11-29, the On-call Desk). deck.cpp startTile.
+extern const char* const kTuiFullscreenEnv;
+bool tuiFullscreen(const std::string& settingsText);
 
 // ---- settings
 json defaultSettings(const std::string& home, const std::string& cwdOverride = "");   // main.js DEFAULT_SETTINGS

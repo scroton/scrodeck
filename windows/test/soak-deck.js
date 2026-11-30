@@ -21,8 +21,11 @@ if (!portFile) { console.error('usage: node soak-deck.js <port file> [port] [lin
 const PORT = +(portArg || 8797), TOKEN = 'faketoken00000001';
 const RATE = Math.max(1, +(rateArg || 12));
 const N = Math.max(1, Math.min(12, +(tilesArg || 12)));
-const ALT = new Set(['t3', 't7', 't11']);            // full-screen applications
-const CLEARS = new Set(['t5']);                     // clears its scroll-back every 90 s
+// SOAK_ALL_NORMAL=1: every tile a normal-buffer Claude Code session that never clears (the home box's twelve busy tiles: every
+// scroll-back fills; the memory numbers of 2026-11-27)
+const ALL_NORMAL = process.env.SOAK_ALL_NORMAL === '1';
+const ALT = new Set(ALL_NORMAL ? [] : ['t3', 't7', 't11']);            // full-screen applications
+const CLEARS = new Set(ALL_NORMAL ? [] : ['t5']);                     // clears its scroll-back every 90 s
 
 let seed = 12345;
 const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
@@ -109,6 +112,9 @@ server.start({ port: PORT, token: TOKEN, bind: 'localhost' }).then(() => {
     for (const t of tiles) { if (t.alt) tickAlt(t); else if (lines) tickNormal(t, lines); }
   }, TICK);
   setInterval(() => server.sendMeta(meta()), 2000);
+  // SOAK_DROP_EVERY=<seconds>: every so often the socket of every client is cut without a close frame (a network drop: the
+  // exe's reader sees the connection die and reconnects; `ws silence` cannot do this while frames are flowing)
+  if (+process.env.SOAK_DROP_EVERY > 0) setInterval(() => { for (const ws of [...server.clients]) { try { ws.terminate(); } catch { /* gone */ } } }, +process.env.SOAK_DROP_EVERY * 1000);
   fs.writeFileSync(portFile, String(PORT));
   console.log(`soak deck on 127.0.0.1:${PORT}, ${N} tiles, ${RATE} lines/s`);
 }).catch(e => { console.error('soak deck:', e.message); process.exit(1); });

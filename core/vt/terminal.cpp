@@ -43,6 +43,7 @@ struct Terminal::Impl {
   int cols, rows, scrollback;
   Buffer normal, alt;
   Buffer* buf;
+  unsigned long long pushedLines = 0;    // lines pushed into the normal buffer's scrollback since construction (never reset)
 
   // ---- parser state (EscapeSequenceParser)
   uint8_t state = GROUND;
@@ -122,14 +123,17 @@ struct Terminal::Impl {
   }
 
   Line blankLine(const Cell& fill, bool wrapped = false) { Line l; makeBlank(l, cols, fill, wrapped); return l; }
-  Line* rowPtr(int vy) { return buf->hasRow(vy) ? &buf->row(vy) : nullptr; }
+  // a line about to be WRITTEN is widened first when it is a compact scrollback line (reachable through a row above the
+  // viewport or xterm's cyclic index); a viewport row is full width already, so this is one comparison
+  Line* widen(Line* p) { if (p && buf->hasScrollback && (int)p->cells.size() < cols) expandLine(*p, cols, defCell); return p; }
+  Line* rowPtr(int vy) { return buf->hasRow(vy) ? widen(&buf->row(vy)) : nullptr; }
   // CircularList.get() with an index past the end: in a FULL list the index wraps around to the oldest
   // lines (xterm.js then really does write there); otherwise it reads nothing we can see.
   Line* cyclicLine(int abs) {
     Buffer& b = *buf;
     if (abs < 0 || b.lines.empty()) return nullptr;
-    if ((size_t)abs < b.lines.size()) return &b.lines[(size_t)abs];
-    if (b.lines.size() == b.maxLength) return &b.lines[(size_t)abs % b.maxLength];
+    if ((size_t)abs < b.lines.size()) return widen(&b.lines[(size_t)abs]);
+    if (b.lines.size() == b.maxLength) return widen(&b.lines[(size_t)abs % b.maxLength]);
     return nullptr;
   }
 
@@ -206,8 +210,12 @@ struct Terminal::Impl {
         b.lines.insert(b.lines.begin() + (bottomRow + 1), blankLine(fill, isWrapped));
         if (b.lines.size() > b.maxLength) { b.lines.pop_front(); b.startIndex++; }
       }
+      if (&b == &normal) ++pushedLines;            // a line went into the scrollback (and, at the cap, the oldest left)
       // Only adjust ybase when the buffer is not trimmed
       if (!willBufferBeTrimmed) b.ybase++;
+      // the line two above the viewport loses its trailing blanks (compact scrollback). Not the one just above:
+      // print()'s wrap fix-up may still read it on a 1-row screen.
+      if (&b == &normal && b.ybase >= 2) trimLine(b.lines[(size_t)(b.ybase - 2)], cols);
     } else {
       // scrollTop is non-zero which means no line will be going to the scrollback, instead we can just
       // shift them in-place.
@@ -1384,6 +1392,7 @@ struct Terminal::Impl {
         b->lines.push_back(blankLine(defCell));
       }
       b->y = std::min(std::max(b->y, 0), rows - 1);
+      b->normalizeLines(defCell);
     }
   }
 
@@ -1419,6 +1428,7 @@ const Line& Terminal::line(int y) const {
   y = std::min(std::max(y, 0), d->rows - 1);
   return b.lines[(size_t)(b.ybase + y)];
 }
+unsigned long long Terminal::scrollbackPushed() const { return d->pushedLines; }
 int Terminal::scrollbackSize() const { return d->normal.ybase; }
 const Line& Terminal::scrollbackLine(int i) const {
   i = std::min(std::max(i, 0), std::max(d->normal.ybase - 1, 0));

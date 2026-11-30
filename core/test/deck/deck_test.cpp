@@ -369,6 +369,9 @@ int main(int argc, char** argv) {
   testAskCards(fx);
   testViewer(fx);
   testDeskOpen(fx);
+  testTileModelRules(fx);
+  testDiverge(fx);
+  testTuiMode(fx);
   testCloud(fx);
   testScenarios(fx, repo);
   testServer(fx, repo);

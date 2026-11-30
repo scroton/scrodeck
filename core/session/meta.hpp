@@ -47,6 +47,8 @@ struct TileState {
   double busySince = 0;
   json waitingFor;                                  // null, or what the session waits on
   std::optional<bool> browser;                      // Claude in Chrome: true / false / the account's default
+  std::optional<std::string> model, effort;         // the tile's own --model / --effort (tilemodel.hpp); unset = the account's default
+  bool modelPending = false;                        // a change waits for the tile's next idle
   std::optional<std::string> desk;
   double attentionAt = 0;
   std::optional<std::string> lastInputFrom;         // 'desktop' | 'phone' | 'deck'

@@ -110,9 +110,11 @@ std::string cellTok(const Terminal& t, const Cell& c) {
   return s;
 }
 
-std::vector<std::string> cellToks(const Terminal& t, const Line& l, int cols) {
+std::vector<std::string> cellToks(const Terminal& t, const Line& l, int cols, bool compact = false) {
   std::vector<std::string> v;
-  for (int x = 0; x < cols; ++x) v.push_back(x < (int)l.cells.size() ? cellTok(t, l.cells[(size_t)x]) : std::string("<missing>"));
+  // a scrollback line keeps no trailing blank default cells (compact storage): a column past its end IS one
+  const Cell blank = [] { Cell c{}; c.width = 1; return c; }();
+  for (int x = 0; x < cols; ++x) v.push_back(x < (int)l.cells.size() ? cellTok(t, l.cells[(size_t)x]) : compact ? cellTok(t, blank) : std::string("<missing>"));
   return v;
 }
 
@@ -312,7 +314,7 @@ int runOne(const std::string& name, const std::string& bin, const Expected& e, M
   auto cmpLine = [&](const char* what, int idx, const Line& l, const std::string& exp) {
     bool wrapped = false;
     const std::vector<std::string> want = expand(exp, wrapped);
-    const std::vector<std::string> got = cellToks(t, l, e.cols);
+    const std::vector<std::string> got = cellToks(t, l, e.cols, std::string(what) == "scrollback");
     if (l.wrapped != wrapped) {
       snprintf(tmp, sizeof tmp, "%s %d wrapped=%d expected %d", what, idx, l.wrapped ? 1 : 0, wrapped ? 1 : 0);
       fail(tmp);
@@ -431,12 +433,84 @@ int selfChecks() {
     for (int i = 0; i < 100; ++i) feed(t, "line\r\n");
     expect(t.scrollbackSize() == 7, "scrollback is capped at its limit");
   }
+  {
+    // scrollbackPushed counts every line pushed, also at the cap where scrollbackSize() stops growing
+    Terminal t(10, 3, 7);
+    expect(t.scrollbackPushed() == 0, "pushed: none at the start");
+    for (int i = 0; i < 4; ++i) feed(t, "line\r\n");
+    expect(t.scrollbackPushed() == 2 && t.scrollbackSize() == 2, "pushed: 4 newlines on 3 rows push 2 lines");
+    for (int i = 0; i < 100; ++i) feed(t, "line\r\n");
+    expect(t.scrollbackSize() == 7 && t.scrollbackPushed() == 102, "pushed: still counts at the cap (size 7, pushed 102)");
+    feed(t, "\x1b[3J");
+    expect(t.scrollbackSize() == 0 && t.scrollbackPushed() == 102, "pushed: ESC[3J clears the scrollback, the count stays");
+    feed(t, "\x1b[?1049h");
+    for (int i = 0; i < 20; ++i) feed(t, "alt\r\n");
+    feed(t, "\x1b[?1049l");
+    expect(t.scrollbackPushed() == 102, "pushed: the alternate screen pushes nothing");
+  }
   return bad;
 }
 
 // ---- selection text (Terminal::selectionText): hand cases, then every range of selection-vectors.txt, which
 // oracle/gen-selection.js wrote from headless xterm.js (its translateToString per row, SelectionService's join).
 int g_selChecks = 0;
+
+// Compact scrollback storage (2026-11-27): a line that left the viewport of the normal buffer keeps no trailing
+// blank default cells; a column past its stored length reads as a blank default cell everywhere.
+int compactSelf() {
+  int bad = 0, n = 0;
+  auto expect = [&](bool ok, const char* what) { n++; if (!ok) { printf("    [compact] %s\n", what); bad++; } };
+  auto feed = [](Terminal& t, const std::string& s) { t.feed(s.data(), s.size()); };
+  auto words = [](int i) { return "line " + std::to_string(i) + " x"; };
+  { // short lines cost little; viewport rows stay full width; the alt buffer is never trimmed
+    Terminal t(80, 5, 100);
+    for (int i = 0; i < 40; ++i) feed(t, words(i) + "\r\n");
+    expect(t.scrollbackSize() > 30, "lines went into the scrollback");
+    size_t most = 0; bool shortOnes = true;
+    for (int i = 0; i < t.scrollbackSize() - 2; ++i) { most = std::max(most, t.scrollbackLine(i).cells.size()); }
+    for (int i = 0; i < t.scrollbackSize() - 2; ++i) shortOnes = shortOnes && t.scrollbackLine(i).cells.size() == t.scrollbackLine(i).cells.capacity();
+    expect(most <= 12, "a scrolled-off short line holds only its text (<= 12 cells of 80)");
+    expect(shortOnes, "no capacity slack on a compact line");
+    for (int y = 0; y < t.rows(); ++y) expect((int)t.line(y).cells.size() >= t.cols(), "a viewport row keeps cols() cells");
+    expect(t.selectionText(0, 0, 80, 0) == "line 0 x", "copy of a trimmed scrollback line");
+    expect(t.selectionText(0, 3, 80, 4) == "line 3 x\nline 4 x", "copy across trimmed lines");
+    expect(t.selectionText(0, 3, 80, 3).size() == 8 && t.selectionText(70, 3, 80, 3).empty(), "a range past the stored length is empty");
+    feed(t, "\x1b[?1049h"); feed(t, "alt\r\n");
+    expect((int)t.line(0).cells.size() >= 80 && t.altScreen(), "the alt buffer keeps full rows");
+    feed(t, "\x1b[?1049l"); }
+  { // a blank cell with a background colour is NOT blank default: kept
+    Terminal t(20, 3, 50);
+    feed(t, "ab\x1b[44m\x1b[K\x1b[0m\r\n\r\n\r\n\r\n");
+    const Line& l = t.scrollbackLine(0);
+    expect(l.cells.size() == 20 && l.cells[3].bg.kind == Color::Palette, "coloured blanks are kept");
+    expect(t.selectionText(0, 0, 20, 0) == "ab", "..and still cut by the copy (empty cells) "); }
+  { // wide characters and combining marks at the end of a line
+    Terminal t(10, 3, 50);
+    feed(t, "ab\xe4\xb8\xad\r\ne\xcc\x81\r\n\r\n\r\n\r\n");
+    expect(t.selectionText(0, 0, 10, 0) == std::string("ab\xe4\xb8\xad") && t.selectionText(0, 1, 10, 1) == std::string("e\xcc\x81"), "wide and combining text survives the trim"); }
+  { // resize: widen, narrow, reflow of wrapped lines that are in the scrollback
+    Terminal t(10, 4, 100);
+    feed(t, "0123456789ABCDEFGHIJ0123\r\nshort\r\n");           // a 3-row wrapped line, then a short one
+    for (int i = 0; i < 8; ++i) feed(t, words(i) + "\r\n");
+    const int sb0 = t.scrollbackSize();
+    expect(sb0 >= 5, "wrapped text reached the scrollback");
+    t.resize(20, 4);                                             // wider: the wrapped line joins to 2 rows
+    std::string all = t.selectionText(0, 0, 20, t.bufferLines() - 1);
+    expect(all.find("0123456789ABCDEFGHIJ0123") == 0 && all.find("\nshort\n") != std::string::npos, "widening re-joins the wrapped line");
+    expect(t.scrollbackSize() < sb0, "..and gives rows back");
+    for (int i = 0; i < t.scrollbackSize(); ++i) expect((int)t.scrollbackLine(i).cells.size() <= 20, "no line wider than cols");
+    t.resize(7, 4);                                              // narrower: rows split again
+    all = t.selectionText(0, 0, 7, t.bufferLines() - 1);
+    expect(all.find("0123456\n") == std::string::npos && all.find("0123456789ABCDEFGHIJ0123") == 0, "narrowing re-wraps (joined by soft wrap: copy has no break)");
+    for (int y = 0; y < t.rows(); ++y) expect((int)t.line(y).cells.size() >= t.cols(), "viewport rows full width after a resize");
+    t.resize(30, 10);                                            // taller: nothing pulled down, still sane
+    for (int y = 0; y < t.rows(); ++y) expect((int)t.line(y).cells.size() >= t.cols(), "viewport rows full width after growing");
+    t.resize(30, 2);
+    expect(t.scrollbackSize() > 0 && t.selectionText(0, 0, 30, 0).size() > 0, "shrinking rows pushes viewport rows into the scrollback"); }
+  printf("vt_test: compact scrollback storage: %d checks %s\n", n, bad ? "FAILED" : "ok");
+  return bad;
+}
+
 int selectionSelf() {
   int bad = 0;
   auto expect = [&](bool ok, const char* what) { g_selChecks++; if (!ok) { printf("    [selection] %s\n", what); bad++; } };
@@ -660,11 +734,12 @@ int main(int argc, char** argv) {
   printf("vt_test: self checks (colour reports, cursor style, bell, reset, clamps): %s\n", selfBad ? "FAILED" : "ok");
   if (g_damageMissed) printf("vt_test: DAMAGE: %d changed rows were not inside the span takeDamage() reported\n", g_damageMissed);
   else printf("vt_test: damage tracking covered every changed row (checked after each random chunk)\n");
+  const int compactBad = only.empty() ? compactSelf() : 0;
   const int selBad = only.empty() ? selectionSelf() : 0;
   int selRanges = 0;
   const int selVecBad = selectionVectors(dir, fs::path(dir) / ".." / ".." / "vt" / "selection-vectors.txt", only, selRanges);
   printf("vt_test: selection text + following it: %d hand cases %s; %d ranges against xterm.js, %d differ%s\n", g_selChecks, selBad ? "FAILED" : "ok", selRanges, selVecBad,
          selRanges ? "" : "  (NO VECTORS: node core/test/vt/oracle/gen-selection.js)");
   if (doBench) bench();
-  return (passed == fixtures && !missing && fixtures > 0 && !g_damageMissed && !selfBad && !selBad && !selVecBad && (selRanges > 0 || !only.empty())) ? 0 : 1;
+  return (passed == fixtures && !missing && fixtures > 0 && !g_damageMissed && !selfBad && !compactBad && !selBad && !selVecBad && (selRanges > 0 || !only.empty())) ? 0 : 1;
 }

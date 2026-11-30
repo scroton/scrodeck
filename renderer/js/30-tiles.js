@@ -19,6 +19,7 @@ function ensureTileEl(id) {
     </div>
     <div class="t-msg" hidden></div>
     <div class="t-held" hidden></div>
+    <div class="t-diverged" hidden></div>
     <div class="t-actions" hidden></div>`;
   // Click vs double-click (2026-09-10; replaces the tap/hold split of 2026-09-06). A single click
   // SELECTS the tile and never places it — with a layout in force an unplaced tile is selected in the
@@ -286,10 +287,10 @@ function updateTile(t, el) {
   // Ultracode is a mode on top of an effort level (xhigh by default, max when switched on at max), so while it
   // is on the tag names the mode and the tooltip the level. Claude Code itself calls xhigh + workflows "ultracode".
   const ultra = t.kind === 'claude' && !!t.ultracode;
-  const effortText = ultra ? 'ultracode' : t.effort;
+  const effortText = t.modelPending ? 'restart pending' : (ultra ? 'ultracode' : t.effort);   // a model / effort change waits for the next idle (lib/tilemodel.js)
   effortEl.hidden = !(t.kind === 'claude' && effortText);
   if (effortText) setText(effortEl, effortText);
-  const effortTip = ultra ? `ultracode on · effort ${t.effort || '?'}` : 'effort level of the last answer';
+  const effortTip = t.modelPending ? 'a model / effort change takes effect when this tile next goes idle; the first answer after it re-reads its context' : ultra ? `ultracode on · effort ${t.effort || '?'}` : 'effort level of the last answer';
   if (effortEl.title !== effortTip) effortEl.title = effortTip;
   // refit whenever anything sharing the line changed: sidebar width, abbreviation, effort, age text, title text
   const fitKey = `${sidebar.clientWidth}|${abbrEl.hidden ? '' : abbrEl.textContent}|${cloudTop.hidden ? '' : 'c'}|${effortEl.hidden ? '' : effortText}|${el.querySelector('.t-age').textContent}|${title}|${askSig}`;
@@ -347,6 +348,7 @@ function updateTile(t, el) {
 
   // prompts the deck is holding for this session (every tile, so a glance shows what is scheduled)
   renderHeld(t, el.querySelector('.t-held'));
+  renderDiverged(t, el.querySelector('.t-diverged'));
 
   // actions (selected tile only)
   const actions = el.querySelector('.t-actions');
@@ -364,6 +366,33 @@ function heldWhen(i) {
   if (i.kind === 'recurring') return `every ${i.everyMin}m` + ((i.startMin !== i.endMin) ? ` ${HHMM(i.startMin)}–${HHMM(i.endMin)}` : '');
   if (i.kind === 'triggered') return `⚑ ${i.trigger}`;
   return fmtHeldTime(i.at);   // timed
+}
+// A move userswitch refused as DIVERGED (2026-11-27): the tile runs on the source again; this strip says what each copy
+// holds and offers the three ways on. Words and numbers come from main (lib/diverge.js stripView).
+const divSig = new Map();
+function renderDiverged(t, box) {
+  const d = t.diverged || null;
+  const sig = JSON.stringify(d);
+  if (divSig.get(t.id) === sig) return;
+  divSig.set(t.id, sig);
+  box.innerHTML = '';
+  box.hidden = !d;
+  if (!d) return;
+  const span = (cls, text, parent) => { const e = document.createElement('div'); e.className = cls; e.textContent = text; (parent || box).appendChild(e); return e; };
+  span('dv-title', `The move to ${d.target.label} was refused: each copy has entries the other lacks.`);
+  const n = v => v == null ? '?' : v;
+  for (const side of [d.source, d.target]) span('dv-side', `${side.label}: ${n(side.only)} only here · ${n(d.shared)} shared · last active ${side.lastText}`).dataset.side = side === d.source ? 'source' : 'target';
+  const choose = (choice) => deck.divergedChoice(t.id, choice).catch(e => { const r = terms.get(t.id); if (r) r.term.write(`\r\n\x1b[31m[claude-deck] ${e && e.message || e}\x1b[0m\r\n`); });
+  const row = (label, cls, note, choice) => {
+    const r = document.createElement('div'); r.className = 'dv-row';
+    const b = document.createElement('button'); b.textContent = label; b.dataset.choice = choice; if (cls) b.className = cls;
+    b.addEventListener('click', ev => { ev.stopPropagation(); choose(choice); });
+    const sz = document.createElement('span'); sz.className = 'dv-size'; sz.textContent = note;
+    r.append(b, sz); box.appendChild(r);
+  };
+  row(`Move anyway: ${d.target.label}'s copy is backed up`, 'danger', `${d.source.label}'s copy, ${d.source.sizeText}, moves over`, 'force');
+  row(`Use ${d.target.label}'s copy`, '', `${d.target.label}'s copy, ${d.target.sizeText}; ${d.source.label}'s is backed up first`, 'target');
+  row(`Stay on ${d.source.label}`, 'primary', `${d.source.label}'s copy, ${d.source.sizeText}, as it was`, 'stay');
 }
 function renderHeld(t, box) {
   const items = Array.isArray(t.held) ? t.held : [];

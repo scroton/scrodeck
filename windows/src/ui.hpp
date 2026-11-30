@@ -155,7 +155,9 @@ void drawHoldPop(Gfx& g, const json& meta, const State& st, HoldForm& f, float v
 // ---- overlays: small things drawn over the window, each a model the app fills and a painter in sidebar.cpp
 // 35-groups.js showCtxMenu / promptInline (css .ctx-menu)
 // sub: a submenu (35-groups.js `sub`): Right, Enter or a click opens it in the menu's place; Left goes back
-struct MenuItem { std::wstring label; bool sep = false, checked = false, dim = false; std::function<void()> run; std::vector<MenuItem> sub; };
+struct MenuItem { std::wstring label; bool sep = false, checked = false, dim = false; std::function<void()> run; std::vector<MenuItem> sub;
+  std::string icon; bool iconOff = false; Rgba iconColor;   // a sidebar tool icon before the label (the "..." menu); its colour
+};
 struct CtxMenu {
   bool open = false, prompt = false;    // prompt: the menu is one text box (promptInline)
   float x = 0, y = 0;                   // where it was asked for (the click), before clamping to the window
@@ -326,6 +328,10 @@ class Sidebar {
   bool tileRect(const std::string& id, RectF& out) const;
   // the topmost zone of this kind / id / arg ("-" = any), for the scripted tests; nullptr when none
   const Hit* find(const std::string& kind, const std::string& id, const std::string& arg) const;
+  // The tool-row icons that did not fit and went into the "..." button's menu, in row order, as the last draw() left them:
+  // what a click on the icon does is the tool id; `icon` is the picture (the drive button's depends on who drives).
+  struct Overflow { std::string id, icon; std::wstring label, tip; bool off = false; Rgba color; };
+  const std::vector<Overflow>& overflow() const { return overflow_; }
   std::vector<Hit> all() const { std::vector<Hit> out; for (const auto& z : zones_) out.push_back(z.hit); return out; }
   // The parts that move with State::animMs, as the last draw() placed them (none with animations off or nothing
   // animated in view): a tile that pulses or drifts, the asks tile asking, the restart icon turning. When only the
@@ -345,6 +351,7 @@ class Sidebar {
  private:
   struct Zone { Hit hit; std::wstring tip; };
   std::vector<Zone> zones_;
+  std::vector<Overflow> overflow_;
   std::vector<std::string> order_;
   std::map<std::string, std::pair<float, float>> spans_;
   float contentH_ = 0, viewH_ = 0, bottomTop_ = 0;

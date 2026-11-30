@@ -2,14 +2,16 @@
 # (windows/test/soak-deck.js: the real lib/phone.js server, twelve tiles in a 3 x 4 grid streaming like busy Claude
 # Code sessions, loopback, a made-up token; never the live deck, never a Claude session).
 #   powershell -NoProfile -ExecutionPolicy Bypass -File windows/test/soak.ps1 [-Minutes 30] [-Every 60] [-Rate 12]
-#     [-Tiles 12] [-Socket auto|raw|winhttp] [-Size 1920x1009] [-Name soak] [-Exe <path>] [-MaxPrivate 0] [-MaxRuns 0]
+#     [-Tiles 12] [-Socket auto|raw|winhttp] [-Size 1920x1009] [-Name soak] [-Exe <path>] [-MaxPrivate 0] [-MaxRuns 0] [-DropAt 3,5] [-DropEvery 15]
+# -DropAt: the interval numbers (1 = the first -Every wait) that start with `ws silence`: the socket is given up and made again, the
+# view is rebuilt from the deck's replay (what a network drop does on the home box). SOAK_ALL_NORMAL=1 (environment): see soak-deck.js.
 # The exe runs with --window-shot (its real window, parked off every screen, shown without activation: nothing to
 # see, the focus is never taken) and --hang so the test watchdog lets it run the whole soak. Every -Every seconds
 # the exe logs `dump mem` (its private bytes, working set, the text-run cache, every terminal's lines and cells) and
 # this script samples Get-Process beside it. Writes windows/test/out/n-<Name>.csv and prints the curve.
 # -MaxPrivate / -MaxRuns (MB / entries): exit 1 when the LAST sample is over (the short regression form).
 param([int]$Minutes = 30, [int]$Every = 60, [int]$Rate = 12, [int]$Tiles = 12, [string]$Socket = '', [string]$Size = '1920x1009',
-  [string]$Name = 'soak', [string]$Exe = '', [int]$Port = 8797, [double]$MaxPrivate = 0, [int]$MaxRuns = 0)
+  [string]$Name = 'soak', [string]$Exe = '', [int]$Port = 8797, [double]$MaxPrivate = 0, [int]$MaxRuns = 0, [string]$DropAt = '', [int]$DropEvery = 0)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $root 'windows\edition.ps1')   # the edition's names: the exe ($DeckEdition.Exe), ...
@@ -24,10 +26,12 @@ $node = (Get-Command node -ErrorAction Stop).Source
 $deckJs = Join-Path $PSScriptRoot 'soak-deck.js'
 $steps = @('wait 4000', 'dump layout', 'dump mem')
 $n = [Math]::Max(1, [int][Math]::Floor($Minutes * 60 / $Every))
-for ($i = 0; $i -lt $n; $i++) { $steps += "wait $($Every * 1000)"; $steps += 'dump mem' }
+$drops = @($DropAt -split ',' | Where-Object { $_ } | ForEach-Object { [int]$_ })
+for ($i = 0; $i -lt $n; $i++) { if ($drops -contains ($i + 1)) { $steps += 'ws silence'; $steps += 'wait 8000'; $steps += 'dump mem' }; $steps += "wait $($Every * 1000)"; $steps += 'dump mem' }
 $steps += 'dump mem drop'; $steps += 'wait 3000'; $steps += 'dump mem'
 $script = Join-Path $work 'soak.txt'
 [IO.File]::WriteAllText($script, ($steps -join '; '), (New-Object Text.UTF8Encoding $false))
+if ($DropEvery -gt 0) { $env:SOAK_DROP_EVERY = "$DropEvery" }
 $fake = Start-Process -FilePath $node -ArgumentList ('"{0}" "{1}" {2} {3} {4}' -f $deckJs, $portFile, $Port, $Rate, $Tiles) -WindowStyle Hidden -PassThru `
   -RedirectStandardOutput (Join-Path $work 'deck.log') -RedirectStandardError (Join-Path $work 'deck.err.log')
 $p = $null; $rows = @()
@@ -61,6 +65,8 @@ $log = if (Test-Path "$out.log.txt") { @(Get-Content "$out.log.txt" -Encoding UT
 if (Test-Path "$out.error.txt") { Get-Content "$out.error.txt" }
 'the exe''s own samples:'
 $log | Where-Object { $_ -match '^(MEM|layout|ws open)' } | ForEach-Object { "  $_" }
+$rc = @($log | Where-Object { $_ -match '^ws reconnected: ' }).Count; $dr = @($log | Where-Object { $_ -match '^ws closed: ' }).Count
+if ($drops.Count -or $DropEvery) { "reconnects: $dr drops, $rc reconnects, the deck's state back $(@($log | Where-Object { $_ -match '^ws: the deck.s state is back' }).Count) times" }
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 $last = @($log | Where-Object { $_ -match '^MEM private' } | Select-Object -Last 1)
 $bad = @()

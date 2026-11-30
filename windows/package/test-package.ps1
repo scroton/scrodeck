@@ -75,7 +75,7 @@ if (-not $stage -or -not $zip -or -not (Test-Path -LiteralPath $zip)) { Write-Ho
 Check ([bool]($made | Where-Object { $_ -match 'sha256 [0-9a-f]{64}$' })) 'it printed the zip''s sha256'
 $rel = @([IO.Directory]::GetFiles($stage, '*', 'AllDirectories') | ForEach-Object { $_.Substring($stage.Length + 1) })
 $top = @($rel | ForEach-Object { ($_ -split '\\')[0] } | Sort-Object -Unique)
-$allowedTop = $DeckEdition.Exe, 'edition.ps1', 'edition.json', 'assets', 'renderer', 'lib', 'node_modules', 'LICENSES', 'README.txt', 'install.ps1', 'uninstall.ps1', 'import-from-electron.ps1', 'ShortcutTools.ps1', 'setup.ps1', 'setup', 'skills'
+$allowedTop = $DeckEdition.Exe, 'edition.ps1', 'edition.json', 'assets', 'renderer', 'lib', 'node_modules', 'LICENSES', 'README.txt', 'install.ps1', 'uninstall.ps1', 'import-from-electron.ps1', 'ShortcutTools.ps1', 'setup.ps1', 'setup', 'skills', 'bin'
 Check (-not @($top | Where-Object { $allowedTop -notcontains $_ }).Count) 'the top level holds only what PACKAGING.md lists' (($top | Where-Object { $allowedTop -notcontains $_ }) -join ', ')
 Check ((@($rel | Where-Object { $_ -like 'lib\*' }) -join ',') -eq 'lib\layout.js') 'lib\ is layout.js and nothing else'
 $nm = @($rel | Where-Object { $_ -like 'node_modules\*' } | Sort-Object)
@@ -135,7 +135,7 @@ Check ($script:code -eq 0 -and @((Get-Content -LiteralPath (Join-Path $dest 'ins
 Write-Host '--- 2b. setup.ps1 with -NoStart against temp folders'
 $u8 = New-Object Text.UTF8Encoding $false
 Check (($rel -contains 'setup\claude-setup-prompt.md') -and (Get-FileHash -LiteralPath (Join-Path $stage 'setup\claude-setup-prompt.md')).Hash -eq (Get-FileHash -LiteralPath (Join-Path $root 'setup\claude-setup-prompt.md')).Hash) 'the setup prompt is in the package, as in the repo'
-Check (-not @('setup.ps1', 'skills\deck-triggers\SKILL.md', 'skills\deck-triggers\scripts\deck-trigger.js', 'skills\deck-triggers\scripts\README.md' | Where-Object { $rel -notcontains $_ }).Count -and -not @($rel | Where-Object { $_ -like 'skills\*\tests\*' }).Count) 'setup.ps1 and the deck-triggers skill (without its tests) are in it'
+Check (-not @('setup.ps1', 'skills\deck-triggers\SKILL.md', 'skills\deck-triggers\scripts\deck-trigger.js', 'skills\deck-triggers\scripts\README.md', 'skills\deck-tile-model\SKILL.md', 'bin\deck-tile-model' | Where-Object { $rel -notcontains $_ }).Count -and -not @($rel | Where-Object { $_ -like 'skills\*\tests\*' }).Count) 'setup.ps1, the deck-triggers skill (without its tests) and the deck-tile-model skill + command are in it'
 Check (-not @([IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'setup.ps1')) | Where-Object { $_ -gt 127 }).Count) 'setup.ps1 is plain ASCII (Windows PowerShell 5.1 reads a BOM-less file as ANSI)'
 $su = Join-Path $dest 'setup.ps1'
 $sw = Join-Path $Work 'setup'

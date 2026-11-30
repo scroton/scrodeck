@@ -1,6 +1,6 @@
 # windows/test/remote-view.ps1 — what a REMOTE draws and selects, checked: the exe as a desk of the FAKE deck
 # (windows/web-test/fake-deck.js through asks.ps1: loopback, a made-up token, never the live deck, no Claude session).
-#   powershell -NoProfile -ExecutionPolicy Bypass -File windows/test/remote-view.ps1 [-Only size,select]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File windows/test/remote-view.ps1 [-Only size,select,scroll,narrowbar]
 #   size    a tile another kind of screen sizes (sizeBy) is drawn at the pty's size, mirror or not; none sent
 #           (windows/test/size-pty.txt; the home remote's "wrapped line far right", 2026-11-23)
 #   select  a drag on the alternate screen goes on while the application scrolls by redrawing: the anchor follows,
@@ -11,10 +11,14 @@
 #           as in Explorer goes the same way, other files send nothing (the office, 2026-11-24; the script is made here)
 #   copy    a copy from a full-screen application leaves out its padding and does not run its rows together; a URL
 #           cut by the edge stays whole (the user, hand test R2, 2026-11-24; the script is made here)
+#   scroll  a view scrolled back keeps the same lines while output arrives, local-path twin in shell.ps1 scrolldrift
+#           (windows/test/scroll-drift-lib.ps1; 2026-11-25)
 #   pause   the pause mark drawn from the office deck's meta.pause: the pause glyph and "paused" while a PAUSE prompt went in (the deck's or
 #           pasted by hand, read off the transcript there), gone once the session gets another prompt (2026-11-24)
 #   memory  twelve busy tiles for two minutes (windows/test/soak.ps1 -Minutes 2): the text-run cache stays within two
 #           generations, every terminal within its 10,000 lines of scroll-back (the home remote, 2026-11-24)
+#   reconnect  the socket given up (the 60 s watchdog, forced: `ws silence`) and made again: ws.log's lines say why it closed, which client
+#           and compression it came back with, how long it was down, and the tile count once the deck's state is back (windows/test/ws-reconnect.txt)
 # Needs node; lib/phone.js needs `ws` (a checkout's node_modules, or NODE_PATH). Exit 1 when a check fails.
 param([string]$Only = '')
 $ErrorActionPreference = 'Stop'
@@ -184,6 +188,16 @@ if (Want 'copy') {
   Check $r.clean 'nothing left behind'
 }
 
+if (Want 'scroll') {
+  '== scroll: a view scrolled back keeps the same lines while output arrives (xterm.js does; the C++ view drifted, 2026-11-25)'
+  . (Join-Path $PSScriptRoot 'scroll-drift-lib.ps1')
+  [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'out\scroll-drift.txt'), (New-ScrollDriftScript 'wait 900; tap f6; wait 300; click 700 400; wait 300') + "`r`n")
+  $r = Run-Script 'rv-scroll' 'out\scroll-drift.txt'
+  Check $r.exit0 'the run ended cleanly'
+  foreach ($c in (Get-ScrollDriftChecks $r.log)) { Check $c.ok "scroll: $($c.what)" $c.detail }
+  Check $r.clean 'nothing left behind'
+}
+
 if (Want 'pause') {
   '== pause: the pause mark, as the office deck''s meta says it (lib/pause.js view; drawn, never worked out here)'
   $r = Run-Script 'rv-pause' 'pause-mark.txt'
@@ -198,6 +212,44 @@ if (Want 'pause') {
     Check ($a[2] -match ("words '" + [regex]::Escape($g + ' pausing until restart') + "'$")) 'the deck''s own Pause until restart: its words'
     Check ($a[3] -match "pause - words ''$") 'another prompt there (the meta drops it): gone'
   }
+  Check $r.clean 'nothing left behind'
+}
+
+if (Want 'narrowbar') {
+  '== narrowbar: the same sidebar on a remote desk: a narrow window moves icons into "...", never squeezes them'
+  $publicEdition = (Get-Content (Join-Path $root 'core\deck\edition.hpp') -Raw) -match 'constexpr bool kPublic = true'   # no move-all there: the menu's first entry is the drive button's
+  $r = Run-Script 'rv-narrowbar' 'narrowbar-remote.txt'
+  $raw = ($r.log -join "`n")
+  $parts = $raw -split '(?m)^zone tool collapse '                   # [0] before; [1] the wide row's zones, [2] the narrow row's
+  $rowOf = { param($t) $h = @{}; foreach ($m in [regex]::Matches($t, '(?m)^zone tool (\S+) \[(-?[\d.]+),(-?[\d.]+) ([\d.]+)x([\d.]+)\]')) { $h[$m.Groups[1].Value] = @([double]$m.Groups[2].Value, [double]$m.Groups[4].Value) }; $h }
+  Check $r.exit0 'the run ended cleanly'
+  Check ($parts.Count -ge 3) 'the row was dumped wide and narrow' "$($parts.Count)"
+  if ($parts.Count -ge 3) {
+    $wide = & $rowOf ('zone tool collapse ' + ($parts[1] -split '(?m)^sidebar ')[0]); $narrow = & $rowOf ('zone tool collapse ' + $parts[2])
+    $icons = @($narrow.Keys | Where-Object { $_ -match '-btn$' -and $_ -ne 'settings-btn' })
+    Check (-not $wide.ContainsKey('tools-more')) 'wide: no "..." button'
+    Check ($narrow.ContainsKey('tools-more') -and $narrow.ContainsKey('settings-btn') -and $narrow.ContainsKey('collapse') -and $narrow['collapse'][1] -lt 30) 'narrow: the clock is gone, "..." and settings are there'
+    $v = @($narrow.GetEnumerator() | Sort-Object { $_.Value[0] }); $bad = 0; for ($i = 1; $i -lt $v.Count; $i++) { if ($v[$i].Value[0] -lt $v[$i - 1].Value[0] + $v[$i - 1].Value[1] - 0.01) { $bad++ } }
+    Check ($bad -eq 0 -and @($narrow.GetEnumerator() | Where-Object { $_.Key -ne 'collapse' -and $_.Value[1] -lt 26 }).Count -eq 0) 'narrow: no overlap, every icon at its natural 26px'
+    Check ($icons.Count -lt @($wide.Keys | Where-Object { $_ -match '-btn$' -and $_ -ne 'settings-btn' }).Count) 'narrow: fewer icons than wide (the rest are in the menu)'
+  }
+  Check ($raw -match '(?m)^ctx \[' -and $raw -match $(if ($publicEdition) { '(?m)^  Who drives the size ' } else { '(?m)^  Move sessions ' })) 'the "..." menu lists the hidden icons by their short names'
+  Check $r.clean 'nothing left behind'
+}
+
+if (Want 'reconnect') {
+  '== reconnect: a drop and the reconnect leave their lines (ws.log and the test log)'
+  $r = Run-Script 'rv-reconnect' 'ws-reconnect.txt'
+  $w = Lines $r '^ws (closed|reconnected|attempt)|^ws: the deck''s state is back'
+  $w | ForEach-Object { "    | $_" }
+  Check $r.exit0 'the run ended cleanly'
+  Check ((Lines $r '^ws open: ').Count -eq 1) 'the first open is said once (the old line)'
+  Check ((Lines $r '^ws closed: nothing heard for 60 s \(watchdog\); it had been open \d+ s$').Count -eq 1) 'the drop is one line: why it closed, how long it had been open'
+  Check ((Lines $r '^ws reconnected: raw.*permessage-deflate.*, down \d+\.\d s, \d+ failed attempts$').Count -eq 1) 'the reconnect says the client, the compression and how long it was down'
+  Check ((Lines $r '^ws: the deck''s state is back, 1 tile, \d+ ms after the socket opened$').Count -eq 1) 'then one line when the deck''s state is back, with the tile count'
+  $i = @($r.log | ForEach-Object { if ($_ -match '^ws closed:') { 'c' } elseif ($_ -match '^ws reconnected:') { 'r' } elseif ($_ -match '^ws: the deck''s state is back') { 's' } }) -join ''
+  Check ($i -eq 'crs') 'in that order, nothing repeated' $i
+  Check ((Lines $r '^ws connections 1 ').Count -eq 2) 'one connection before and after (no leaked socket)'
   Check $r.clean 'nothing left behind'
 }
 

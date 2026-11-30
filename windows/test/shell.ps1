@@ -1,6 +1,6 @@
 # windows/test/shell.ps1 — the SHELL half of local mode, headless: what windows/src does around the core deck so the
 # native exe can stand in for the Electron one on this PC (windows/README.md "Local mode: the shell half").
-#   powershell -NoProfile -ExecutionPolicy Bypass -File windows/test/shell.ps1 [-Only undim,phone,windows,restart,single,notify,state,update,asks,claude,tiles,askfeed,askcards,office,register,corewindow,ime,trans,holdform,ghost,strip,sbmin,auditors,pausemark,onedeck,quitwin,setlayout] [-Exe <path>]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File windows/test/shell.ps1 [-Only undim,phone,windows,restart,single,notify,state,update,asks,claude,tiles,askfeed,askcards,office,register,corewindow,ime,trans,holdform,ghost,strip,modelmenu,diverged,sbmin,auditors,pausemark,onedeck,quitwin,setlayout,scrolldrift] [-Exe <path>]
 #
 # Every run is `--shot` (no window is ever shown) on a deck of its own in a TEMP --state-dir with a TEMP --home (so
 # accounts, the alias file, sessions and transcripts are never the user's), shells are cmd.exe in pseudoconsoles,
@@ -663,6 +663,60 @@ if (Want 'ghost') {
 # (its submenu), a file in the auditor's inbox typed into the child, Settings -> auditorAutoSend off -> the child's
 # row "from auditor 1" with Send / x, both clicked; auto-send on again: a file waits while the child's turn runs;
 # un-child (the auditor told "CHILD 1 left"), a second child, Pause and Resume from the Prompts submenu, un-make.
+# ---------------------------------------------------------------- 20b. Model and Effort on a Claude tile's right-click menu (2026-11-24)
+# Model and Effort submenus (full ids behind them), the tick on what the tile runs, "(this tile)" on an override, "Account default"
+# first, none on a shell tile; the choice is the deck's `setTileModel` (core/deck/tilemodel.hpp), tested on its own in the core.
+if (Want 'modelmenu') {
+  '== modelmenu: Model / Effort in the tile menu (right-click only; none on a shell tile)'
+  $st = New-Temp 'st'; $hm = New-Temp 'home'
+  $do = "click 60 800; wait 1400; rzone tile sel; wait 150; shot shell-modelmenu-shell; dump ozones; key esc; wait 80; " +
+    "faketile kind 'claude'; faketile sessionId 'mm-s1'; faketile status 'idle'; faketile model 'claude-opus-5-5'; faketile effort 'high'; wait 300; " +
+    "rzone tile sel; wait 150; shot shell-modelmenu-a; dump ozones; menu Model; wait 150; shot shell-modelmenu-b; dump ozones; key esc; wait 80; key esc; wait 80; " +
+    "rzone tile sel; wait 150; menu Effort; wait 150; shot shell-modelmenu-c; dump ozones; key esc; wait 80; key esc; wait 80; " +
+    "faketile modelPin 'claude-sonnet-5-5'; faketile effortPin 'medium'; faketile modelPending true; wait 300; shot shell-modelmenu-pending; " +
+    "rzone tile sel; wait 150; menu Model; wait 150; shot shell-modelmenu-d; dump ozones; key esc; wait 80; key esc; wait 80"
+  $log = Run 'modelmenu' $do $st $hm
+  $seg = { param($a, $b) $i = $log.IndexOf("n-shell-modelmenu-$a.png"); $j = if ($b) { $log.IndexOf("n-shell-modelmenu-$b.png") } else { $log.Length }; if ($i -lt 0 -or $j -lt $i) { '' } else { $log.Substring($i, $j - $i) } }
+  $s0 = & $seg 'shell' 'a'; $a = & $seg 'a' 'b'; $b = & $seg 'b' 'c'; $c = & $seg 'c' 'pending'; $d = & $seg 'd' ''
+  Check 'the run ended cleanly' ($log -match '(?m)^exit 0')
+  Check 'a shell tile''s menu has no Model or Effort' ($s0 -match '(?m)^ctx ' -and $s0 -notmatch '(?m)^  (Model|Effort)')
+  Check 'a Claude tile''s menu has Model and Effort as submenus' ($a -match '(?m)^  Model \(sub\)' -and $a -match '(?m)^  Effort \(sub\)')
+  Check 'Model: Account default, Opus 5.5 ticked (what it runs), Sonnet 5.5, Haiku 5.5, Fable 5.2' ($b -match '(?m)^  Account default \[' -and $b -match '(?m)^  Opus 5\.5 \[x\]' -and $b -match '(?m)^  Sonnet 5\.5 \[' -and $b -match '(?m)^  Haiku 5\.5 \[' -and $b -match '(?m)^  Fable 5\.2 \[' -and $b -notmatch '(?m)^  Account default \[x\]')
+  Check 'Effort: Account default, low, medium, high ticked, xhigh, max' ($c -match '(?m)^  Account default \[' -and $c -match '(?m)^  low \[' -and $c -match '(?m)^  medium \[' -and $c -match '(?m)^  high \[x\]' -and $c -match '(?m)^  xhigh \[' -and $c -match '(?m)^  max \[')
+  Check 'an override reads "Sonnet 5.5 (this tile)", ticked; the submenu says when it applies' ($d -match '(?m)^  Sonnet 5\.5 \(this tile\) \[x\]' -and $d -notmatch '(?m)^  Opus 5\.5 \[x\]' -and $d -match 'restarts this tile when it goes idle')
+  Check 'the shots exist' ((Test-Path (Shot 'modelmenu-a')) -and (Test-Path (Shot 'modelmenu-b')) -and (Test-Path (Shot 'modelmenu-pending')))
+}
+
+# ---------------------------------------------------------------- 20c. a move refused as DIVERGED: the strip in the tile (2026-11-27)
+# The core deck's meta carries `diverged` for a tile whose move userswitch refused (core/deck/diverge.hpp); the sidebar draws
+# the strip (sidebar.cpp divergedStrip): what each copy holds, when each was last active, three buttons with each side's size.
+# The whole recovery - the fake userswitch's refusal, the tile started again on the source, each button's effect on the
+# files - runs in the core's deck test (core/test/deck/deck_scenarios.cpp testDivergedMove, on fake seams). Here: the exe
+# draws it and its clicks go to the deck as divergedChoice. No test may move or start a session, so Move anyway and Use the
+# target's copy are BLOCKED in the log (App::blockedHere) and only Stay is sent.
+if (Want 'diverged') {
+  '== diverged: the strip of a refused move is drawn, its three buttons are zones, Stay is sent and the other two are blocked in a test'
+  $st = New-Temp 'st'; $hm = New-Temp 'home'
+  $json = "{'sid':'dv-s1','shared':3,'source':{'account':'claude','label':'vv','only':4,'size':1536,'sizeText':'1.5 KB','last':'2026-11-27T20:06:25.765Z','lastText':'2026-11-27 20:06 UTC'}," +
+    "'target':{'account':'claudeu','label':'ts','only':2,'size':935,'sizeText':'935 B','last':'2026-11-23T17:46:12.000Z','lastText':'2026-11-23 17:46 UTC'}}"
+  $do = "click 60 800; wait 1400; shot shell-diverged-none; dump zones; " +
+    "faketile kind 'claude'; faketile sessionId 'dv-s1'; faketile status 'idle'; faketile diverged $json; wait 400; shot shell-diverged-strip; dump zones; dump tips; " +
+    "zone diverged - force; wait 200; zone diverged - target; wait 200; zone diverged - stay; wait 300; shot shell-diverged-clicked; " +
+    "faketile diverged null; wait 300; shot shell-diverged-gone; dump zones"
+  $log = Run 'diverged' $do $st $hm
+  $seg = { param($a, $b) $i = $log.IndexOf("n-shell-diverged-$a.png"); $j = if ($b) { $log.IndexOf("n-shell-diverged-$b.png") } else { $log.Length }; if ($i -lt 0 -or $j -lt $i) { '' } else { $log.Substring($i, $j - $i) } }
+  $s0 = & $seg 'none' 'strip'; $s1 = & $seg 'strip' 'clicked'; $s3 = & $seg 'gone' ''
+  Check 'the run ended cleanly and the scene equals the frame' ($log -match '(?m)^exit 0' -and (NoMismatch $log))
+  Check 'no strip without `diverged`: no diverged zone' ($s0 -notmatch '(?m)^zone diverged ')
+  Check 'with it: the three buttons are zones: Move anyway (force), Use the copy (target), Stay (stay)' ($s1 -match '(?m)^zone diverged \S+ \(force\) ' -and $s1 -match '(?m)^zone diverged \S+ \(target\) ' -and $s1 -match '(?m)^zone diverged \S+ \(stay\) ')
+  Check 'their tips name the accounts' ($s1 -match 'backs the ts copy up' -and $s1 -match 'Resume ts' -and $s1 -match 'keeps running on vv')
+  Check 'Move anyway is blocked in a test (it would move a session)' ($log -match '(?m)^BLOCKED divergedChoice \["[^"]+","force"\]')
+  Check 'Use the target''s copy is blocked in a test (it would start a session)' ($log -match '(?m)^BLOCKED divergedChoice \["[^"]+","target"\]')
+  Check 'Stay is sent to the deck (it only closes the strip)' ($log -match '(?m)^call divergedChoice \["[^"]+","stay"\]')
+  Check 'with `diverged` null the strip is gone again' ($s3 -notmatch '(?m)^zone diverged ')
+  Check 'the shots exist, and the strip made the tile taller' ((Test-Path (Shot 'diverged-none')) -and (Test-Path (Shot 'diverged-strip')) -and ((Get-Item (Shot 'diverged-strip')).Length -ne (Get-Item (Shot 'diverged-none')).Length))
+}
+
 if (Want 'auditors') {
   '== auditors: make / child / inbox / Send / x / un-child / un-make and Pause / Resume, through the exe''s menus (a stand-in for claude.exe)'
   $st = New-Temp 'st'; $hm = New-Temp 'home'; $fcb = New-Temp 'fc'
@@ -1008,6 +1062,116 @@ if (Want 'setlayout') {
     $pw = [regex]::Match($log, '(?m)^settings \[[\d.-]+,[\d.-]+ ([\d.]+)x'); if ($wd -eq 'min') { Check 'setlayout (min): the panel at its narrowest (70 % of a 520px window: 364px, not 600)' ($pw.Success -and [double]$pw.Groups[1].Value -lt 400) }
     Check 'scene == whole frame in every shot' (NoMismatch $log)
   }
+}
+
+# ---------------------------------------------------------------- scrolldrift: a view scrolled back keeps its lines (local mode)
+if (Want 'scrolldrift') {
+  '== scrolldrift: scrolled back in a local pane, new output does not move the view (xterm.js keeps it still); at the bottom it follows'
+  . (Join-Path $PSScriptRoot 'scroll-drift-lib.ps1')
+  $st = New-Temp 'st'; $hm = New-Temp 'home'
+  $f = Join-Path (New-Temp 'sd') 'scroll-drift.txt'
+  [IO.File]::WriteAllText($f, (New-ScrollDriftScript 'click 60 800; wait 1400') + "`r`n")
+  $log = Run 'scrolldrift' '' $st $hm -Extra "--do-file `"$f`""
+  Check 'the run ended cleanly' ($log -match '(?m)^exit 0')
+  foreach ($c in (Get-ScrollDriftChecks ($log -split "`r?`n"))) { Check "scrolldrift: $($c.what)" $c.ok; if (-not $c.ok -and $c.detail) { "    $($c.detail)" } }
+}
+
+# ---------------------------------------------------------------- narrowbar: the sidebar's row of icon buttons at any width
+if (Want 'narrowbar') {
+  '== narrowbar: a narrow sidebar never squeezes the icons: the clock goes, then icons move into a "..." menu (moveall, drive, restart, groups, msgs, bars, search); collapse, settings and "..." stay'
+  $st = New-Temp 'st'; $hm = New-Temp 'home'
+  # the tool zones of the last `dump zones` in a log: id -> @(x, w); `zone tool <id> [x,y wxh]`
+  $rowOf = {
+    param($log)
+    $r = [ordered]@{}
+    foreach ($m in [regex]::Matches($log, '(?m)^zone tool (\S+) \[(-?[\d.]+),(-?[\d.]+) ([\d.]+)x([\d.]+)\]')) {
+      if ($m.Groups[1].Value -in 'search-input', 'search-clear') { continue }
+      $r[$m.Groups[1].Value] = @([double]$m.Groups[2].Value, [double]$m.Groups[4].Value)
+    }
+    $r
+  }
+  $overlapOf = { param($row) $bad = 0; $v = @($row.GetEnumerator() | Sort-Object { $_.Value[0] }); for ($i = 1; $i -lt $v.Count; $i++) { if ($v[$i].Value[0] -lt $v[$i - 1].Value[0] + $v[$i - 1].Value[1] - 0.01) { $bad++ } }; $bad }
+  $smallOf = { param($row) @($row.GetEnumerator() | Where-Object { $_.Key -ne 'collapse' -and $_.Value[1] -lt 26 }).Count }
+  $icons = @('search-btn', 'groups-btn', 'msgs-btn', 'bars-btn', 'moveall-btn', 'drive-btn', 'restart-btn')
+  if ($publicEdition) { $icons = @($icons | Where-Object { $_ -ne 'moveall-btn' }) }
+
+  # wide: everything fits at the usual 340px
+  $stW = New-Temp 'st'
+  $log = Run 'narrowbar-wide' 'click 60 800; wait 1400; dump zones; zone tool restart-btn; wait 400; dump restart; zone tool drive-btn; wait 400; shot narrowbar-wide' $stW $hm -Size '1400x900'
+  $row = & $rowOf $log
+  Check 'narrowbar wide: the run ended cleanly' ($log -match '(?m)^exit 0')
+  Check 'narrowbar wide: every button is there (collapse, settings, the icons), the clock in the collapse button' ((@($icons + 'collapse', 'settings-btn' | Where-Object { -not $row.Contains($_) }).Count -eq 0) -and $row['collapse'][1] -gt 40)
+  Check 'narrowbar wide: no "..." button' (-not $row.Contains('tools-more'))
+  Check 'narrowbar wide: no overlap, no icon under its natural 26px' ((& $overlapOf $row) -eq 0 -and (& $smallOf $row) -eq 0)
+  $wideRestart = [regex]::Match($log, '(?m)^call restartWhenQuiet .*$').Value
+  $wideDrive = [regex]::Match($log, '(?m)^call setDriver .*$').Value
+  Check 'narrowbar wide: the restart and drive icons call the deck (for the menu to match)' ($wideRestart -and $wideDrive)
+
+  # medium: a 300px window (the sidebar is 70 % = 210px): the clock and at least two icons are gone, "..." is there
+  foreach ($side in 'left', 'right') {
+    $set = if ($side -eq 'right') { "fakeset settings.sidebarSide 'right'; wait 200; " } else { '' }
+    $log = Run "narrowbar-medium-$side" ("click 60 800; wait 1400; ${set}dump zones; dump sidebar; shot narrowbar-medium-$side; zone tool tools-more; wait 300; dump ozones; shot narrowbar-medium-$side-menu; " +
+      'menu Restart; wait 400; zone tool tools-more; wait 300; menu Who; wait 300; zone tool tools-more; wait 300; menu Move; wait 300; dump note; dump state') $st $hm -Size '300x700'
+    $seg = $log.Substring(0, [Math]::Max(0, $log.IndexOf('n-shell-narrowbar-medium-' + $side + '.png') + 1))
+    $row = & $rowOf $seg
+    $hidden = @($icons | Where-Object { -not $row.Contains($_) })
+    Check "narrowbar medium ($side): the run ended cleanly" ($log -match '(?m)^exit 0')
+    Check "narrowbar medium ($side): the clock is gone (collapse is just its arrow)" ($row.Contains('collapse') -and $row['collapse'][1] -lt 30)
+    Check "narrowbar medium ($side): two or more icons are hidden, collapse and settings stay, `"...`" is there" ($hidden.Count -ge 2 -and $row.Contains('settings-btn') -and $row.Contains('tools-more')) "(hidden: $($hidden -join ' '))"
+    Check "narrowbar medium ($side): no overlap, every icon at its natural 26px" ((& $overlapOf $row) -eq 0 -and (& $smallOf $row) -eq 0)
+    $sw = [double][regex]::Match($log, '(?m)^sidebar width ([\d.]+)').Groups[1].Value
+    $far = ($row.GetEnumerator() | ForEach-Object { $_.Value[0] + $_.Value[1] } | Measure-Object -Maximum).Maximum
+    $near = ($row.GetEnumerator() | ForEach-Object { $_.Value[0] } | Measure-Object -Minimum).Minimum
+    $x0 = if ($side -eq 'right') { 300 - $sw } else { 0 }
+    Check "narrowbar medium ($side): the whole row is inside the sidebar" ($near -ge $x0 - 0.01 -and $far -le $x0 + $sw + 0.01)
+    $order = @('moveall-btn', 'drive-btn', 'restart-btn', 'groups-btn', 'msgs-btn', 'bars-btn', 'search-btn') | Where-Object { $_ -in $icons }
+    $firstShown = @($order | Where-Object { $row.Contains($_) }); $seenShown = $false; $okOrder = $true
+    foreach ($o in $order) { if ($row.Contains($o)) { $seenShown = $true } elseif ($seenShown) { $okOrder = $false } }
+    Check "narrowbar medium ($side): icons went in the order moveall, drive, restart, groups, msgs, bars, search" $okOrder
+    # the menu: one entry per hidden icon, in row order, its tooltip as the label
+    $menu = [regex]::Match($log, '(?s)\nctx \[.*?(?=\npanel|\n\w+ \[|\z)').Value
+    $labels = @([regex]::Matches($menu, '(?m)^  (.+?) \[-?[\d.]+,-?[\d.]+ [\d.]+x[\d.]+\]') | ForEach-Object { $_.Groups[1].Value })
+    if ($side -eq 'right') { [array]::Reverse($hidden) }   # (the mirrored row reads right to left: so does the menu)
+    Check "narrowbar medium ($side): the menu has one entry per hidden icon" ($labels.Count -eq $hidden.Count) "($($labels.Count) entries, $($hidden.Count) hidden)"
+    $tips = @{ 'moveall-btn' = '^Move sessions$'; 'drive-btn' = '^Who drives the size$'; 'restart-btn' = '^Restart when quiet$' }
+    $okLabels = $labels.Count -eq $hidden.Count; for ($i = 0; $okLabels -and $i -lt $hidden.Count; $i++) { if ($tips.ContainsKey($hidden[$i]) -and $labels[$i] -notmatch $tips[$hidden[$i]]) { $okLabels = $false } }
+    Check "narrowbar medium ($side): each entry has its short name (Move sessions, Who drives the size, Restart when quiet), in row order" $okLabels "($($labels -join ' | '))"
+    if ($side -eq 'left') {
+      $menuRestart = [regex]::Match($log, '(?m)^call restartWhenQuiet .*$').Value
+      $menuDrive = [regex]::Match($log, '(?m)^call setDriver .*$').Value
+      Check 'narrowbar medium: the restart entry does what the restart icon does' ($menuRestart -and $menuRestart -eq $wideRestart) "(menu '$menuRestart' icon '$wideRestart')"
+      Check 'narrowbar medium: the drive entry does what the drive icon does' ($menuDrive -and $menuDrive -eq $wideDrive) "(menu '$menuDrive' icon '$wideDrive')"
+      if (-not $publicEdition) { Check 'narrowbar medium: the move-all entry does what the move-all icon does (here: says Claude is switched off)' ($log -match "note 'Moving sessions between accounts is switched off") }
+      if ($publicEdition) { Check 'narrowbar medium: move-all is not in this edition: the toast checks are skipped (they need the move-all entry to raise it)' $true }
+      else {
+        # the toast the move-all entry raised (css #zoom-note), in a 300px window with an 90px main area: whole words, a sane width, inside the window
+        $nr = [regex]::Match($log, '(?m)^note rect \[(-?[\d.]+),(-?[\d.]+) ([\d.]+)x([\d.]+)\] window ([\d.]+)x([\d.]+)')
+        $nl = @([regex]::Matches($log, "(?m)^note line \d+ '(.*)' ends (\w+)") | ForEach-Object { , @($_.Groups[1].Value, $_.Groups[2].Value) })
+        Check 'narrowbar medium: the note was shown and dumped (rect and lines)' ($nr.Success -and $nl.Count -ge 1)
+        if ($nr.Success) {
+          $nx = [double]$nr.Groups[1].Value; $ny = [double]$nr.Groups[2].Value; $nw = [double]$nr.Groups[3].Value; $nh = [double]$nr.Groups[4].Value; $vw = [double]$nr.Groups[5].Value; $vh = [double]$nr.Groups[6].Value
+          Check "narrowbar medium: the note is inside the window ($nx,$ny ${nw}x$nh in ${vw}x$vh)" ($nx -ge 0 -and $ny -ge 0 -and $nx + $nw -le $vw + 0.01 -and $ny + $nh -le $vh + 0.01)
+          Check "narrowbar medium: the note is at least min(260, window - 16) wide ($nw)" ($nw -ge [Math]::Min(260, $vw - 16) - 0.01)
+          $mid = @($nl | Where-Object { $_[1] -eq 'word' })
+          Check 'narrowbar medium: the note wraps only at spaces (no line ends or starts inside a word)' ($mid.Count -eq 0) "($(($nl | ForEach-Object { $_[0] + '/' + $_[1] }) -join ' | '))"
+        }
+      }
+    }
+    Check "narrowbar medium ($side): no label is cut or ends in an ellipsis" (@($labels | Where-Object { $_ -match '\u2026' }).Count -eq 0)
+    Check "narrowbar medium ($side): scene == whole frame in every shot" (NoMismatch $log)
+  }
+
+  # narrowest: the row keeps collapse, settings and "..." and nothing else (the tool row's width set by hand: the sidebar itself stops at 160)
+  $log = Run 'narrowbar-narrow' 'click 60 800; wait 1400; toolsw 80; wait 200; dump zones; shot narrowbar-narrow; zone tool tools-more; wait 300; dump ozones; menu New group; wait 300; text nbgroup; key enter; wait 400' $st $hm -Size '1400x900'
+  $seg = $log.Substring(0, [Math]::Max(0, $log.IndexOf('n-shell-narrowbar-narrow.png') + 1))
+  $row = & $rowOf $seg
+  Check 'narrowbar narrowest: the run ended cleanly' ($log -match '(?m)^exit 0')
+  Check 'narrowbar narrowest: only collapse, settings and "..." are left' (($row.Keys -join ',') -match '^(collapse,tools-more,settings-btn|settings-btn,tools-more,collapse)$') "($($row.Keys -join ','))"
+  Check 'narrowbar narrowest: no overlap' ((& $overlapOf $row) -eq 0)
+  $menu = [regex]::Match($log, '(?s)\nctx \[.*').Value
+  Check 'narrowbar narrowest: every icon is in the menu (search, groups + its right-click "New group", msgs, bars, ...)' ((@('Search', 'Groups', 'New group', 'Messages', 'Usage bars', 'Move sessions', 'Who drives the size', 'Restart when quiet') | Where-Object { -not ($publicEdition -and $_ -eq 'Move sessions') } | Where-Object { $menu -notmatch ('(?m)^  ' + [regex]::Escape($_)) }).Count -eq 0)
+  Check 'narrowbar narrowest: "New group" does what a right click on the groups icon does (asks for a name, then setGroups)' ($log -match 'call setGroups \[\["nbgroup"\]\]')
+  Check 'narrowbar narrowest: scene == whole frame in every shot' (NoMismatch $log)
 }
 
 # ---------------------------------------------------------------- nothing left behind

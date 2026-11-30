@@ -327,7 +327,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
     if (askPaneMode === 'all') bar.textContent = st.asks.length ? `Asks · ${st.asks.length} session${plural(st.asks.length)} waiting` : 'Asks · nothing waiting';
     else if (lid) { const e = st.askLog.find(x => x.id === lid); bar.textContent = e ? `${askLogName(e)} · answered ${askTime(e.at)} · read-only` : 'Answered'; }
     else { const s = askSession(askPaneMode); bar.textContent = s ? `${askName(s)} asks` : 'Asks'; }
-    const key = askPaneMode === 'all' ? `${askKh().zoom || 'Cmd+Shift+Enter'} or ${askKh().asks || 'Cmd+Shift+A'}` : (askKh().asks || 'Cmd+Shift+A');
+    const key = `${askKh().zoom || 'Cmd+Shift+Enter'} or ${askKh().asks || 'Cmd+Shift+A'}`;   // both close every ask screen (asksZoom; 2026-11-29)
     hint.textContent = lid ? `${key} closes · it shows here until the session asks again`
       : st.guest ? `${key} closes · read-only: ${st.guestWhy || 'another deck is serving the ask pages'}`
         : `${key} closes · Done sends that session its answers`;

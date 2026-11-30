@@ -701,3 +701,14 @@ body.no-ask-marks #tiles .t-ask, body.no-ask-marks .pane-name .pane-ask { displa
 .ap-lines { margin: 4px 0 0; padding: 4px 6px; background: var(--bg); border: 1px solid var(--tile-border); white-space: pre-wrap; font: 12px/1.4 Consolas, "Cascadia Mono", monospace; color: var(--fg); }
 .ap-round.blocked { position: relative; }
 .ap-round.blocked::after { content: ""; position: absolute; inset: 0; cursor: not-allowed; }   /* an older page that cannot lock itself */
+
+/* a move refused as DIVERGED: the strip with both copies and three buttons */
+.t-diverged { display: flex; flex-direction: column; gap: 2px; font-size: 10px; line-height: 13px; color: #c9c9c9; background: var(--box); padding: 3px 4px; min-width: 0; border-left: 2px solid #f0b429; }
+.t-diverged[hidden] { display: none; }
+.t-diverged .dv-title { color: #f0b429; }
+.t-diverged .dv-row { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; margin-top: 2px; }
+.t-diverged .dv-row button { flex: none; max-width: 100%; font-size: 10px; padding: 1px 6px; cursor: pointer; color: #e6e6e6; background: #2b2b2b; border: 1px solid #5a5a5a; border-radius: 3px; }
+.t-diverged .dv-row button:hover { background: #3a3a3a; }
+.t-diverged .dv-row button.danger { border-color: var(--danger); }
+.t-diverged .dv-row button.primary { border-color: var(--green); }
+.t-diverged .dv-size { color: var(--fg-faint); min-width: 0; }

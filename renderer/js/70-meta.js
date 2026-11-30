@@ -118,6 +118,7 @@ function applyMeta(meta) {
   } else reassertDriven();
   state.restoring = !!meta.restoring;
   state.browserOption = !!meta.browserOption;   // the main process takes { browser } on new / refresh / move
+  state.modelOption = !!meta.modelOption;       // ... and { model, effort } on tile:set-model (35-groups.js modelMenuItems)
   state.cloudOption = !!meta.cloudOption;       // the main process makes and holds cloud sessions (48-cloud.js)
   // only a PUBLIC native build sends meta.edition ({ name }: core/deck/edition.hpp); this deck and the owner's native one send none
   state.edition = meta.edition && typeof meta.edition === 'object' ? meta.edition : null;

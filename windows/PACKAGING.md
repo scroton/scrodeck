@@ -48,6 +48,7 @@ read-only.
 | `install.ps1`, `uninstall.ps1`, `import-from-electron.ps1`, `ShortcutTools.ps1` | 4 | 24,518 | so an unzipped package can install itself |
 | `setup.ps1`, `setup\claude-setup-prompt.md` | 2 | | the first run ("First run" below), added 2026-11-23 |
 | `skills\deck-triggers\SKILL.md`, `scripts\deck-trigger.js`, `scripts\README.md` | 3 | | a companion the setup session copies into each account's `skills\` (no tests), added 2026-11-23 |
+| `skills\deck-tile-model\SKILL.md`, `bin\deck-tile-model` | 2 | | the session command that changes its own tile's model / effort: the skill goes into each account, the command into `~/.local/bin` (setup prompt), added 2026-11-24 |
 
 **Not in it**, on purpose (*tested*): `main.js`, `preload.js`, `package.json`, any other `lib` file, source maps,
 tests, docs, `assets\icon.*` (the icon is in the exe). `make-package.ps1` also fails when `renderer\index.html` names a

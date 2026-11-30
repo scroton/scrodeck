@@ -17,6 +17,8 @@
 #include "auditors.hpp"
 #include "edition.hpp"
 #include "startup.hpp"
+#include "tilemodel.hpp"
+#include "diverge.hpp"
 #include "statefile.hpp"
 #include "transcript_page.hpp"
 #include "usage.hpp"
@@ -81,6 +83,8 @@ struct Tile {
   bool resumable = false; double resumableAt = 0;
   // a move under way (main.js tile.movePending): the account it left and when; a quick non-zero exit puts it back
   std::optional<std::string> movePendingFrom; double movePendingAt = 0;
+  std::string movePendingTo;               // ...and the account it was going to (a refusal's strip names it)
+  json diverged;                           // a move refused as DIVERGED: both copies, for the strip (diverge.hpp); null = none
   ClaudeLaunch lastLaunch;
   bool inShell = false;                    // shellTookSession: the pty is a shell with Claude running inside it
   // lib/tilefollow.js: the claude.exe this start runs, learned from its record (pid + procStart); `direct` = the pty IS
@@ -98,6 +102,7 @@ struct Tile {
 struct SpawnSpec {
   std::string kind;
   std::optional<std::string> account, sessionId, cwd, moveFrom;
+  bool force = false;                      // a move: `userswitch --force` (the target copy is backed up)
   bool hasBrowser = false; std::optional<bool> browser;
   bool hasDesk = false; std::optional<std::string> desk;
   std::string model, prompt;               // this start only
@@ -399,6 +404,10 @@ struct Deck::Impl {
   json pastSessions(size_t limit = 80);
   void adoptSession(const json& s, std::function<void(const json&)> ok, std::function<void(const std::string&)> err);
   void moveTile(const std::string& id, const std::string& target, const json& opts, std::function<void()> ok, std::function<void(const std::string&)> err);
+  // a move userswitch refused: the tile starts the source session again, on the source account (main.js recoverRefusedMove)
+  void recoverRefusedMove(Tile& t, const std::string& fromId, const std::string& toId, const std::string& text);
+  // the strip's three buttons: stay | force | target (main.js divergedChoice)
+  void divergedChoice(const std::string& id, const std::string& choice, std::function<void()> ok, std::function<void(const std::string&)> err);
   void moveAll(const std::string& from, const std::string& to, bool continueIfUsage, const json& onlyIds, std::function<void(const json&)> ok, std::function<void(const std::string&)> err);
   void sayContinueWhenReady(const std::string& tileId, const std::string& sessionId, int i);
   // refresh every session once the restore is done (main.js startRestoreRefresh / restoreRefreshTick)
@@ -434,6 +443,11 @@ struct Deck::Impl {
 
   // ---------------------------------------------------------------- deck_parity.cpp
   void initParity();                        // the ask feed and the cloud poller (before the first meta)
+  void startTileModelInbox();               // a session's request to change its own tile's model / effort (tilemodel.hpp)
+  json setTileModel(const std::string& id, const json& change, std::string& why);
+  json applyTileModelRequest(const json& req);
+  void tileModelTick();
+  std::unique_ptr<TileModelInbox> tileModelInbox; int tileModelTimer = 0;
   void startDeskInbox();                    // after the restore: a desk is placed in a window
   void armExitWatchdog();
   Entry* primaryEntry();

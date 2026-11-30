@@ -1,0 +1,1 @@
+wait 900; dump zones; size 300 700; wait 500; dump zones; dump sidebar; shot rv-narrowbar; zone tool tools-more; wait 300; dump ozones; menu Open all; wait 300; dump state

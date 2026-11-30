@@ -135,7 +135,32 @@ void makeBlank(Line& l, int cols, const Cell& fill, bool wrapped) {
   l.wrapped = wrapped;
 }
 
+bool isBlankDefault(const Cell& c) {
+  return c.ch == 0 && c.extra == 0 && c.width == 1 && c.flags == 0 && c.fg.kind == Color::Default && c.fg.value == 0 &&
+         c.bg.kind == Color::Default && c.bg.value == 0;
+}
+
+void trimLine(Line& l, int maxCols) {
+  size_t n = std::min(l.cells.size(), (size_t)std::max(maxCols, 0));
+  while (n > 0 && isBlankDefault(l.cells[n - 1])) --n;
+  if (n == l.cells.size() && l.cells.capacity() == n) return;
+  if (n == 0) { std::vector<Cell>().swap(l.cells); return; }
+  std::vector<Cell> kept(l.cells.begin(), l.cells.begin() + (std::ptrdiff_t)n);   // exact capacity: shrink_to_fit may not
+  l.cells.swap(kept);
+}
+
+void expandLine(Line& l, int cols, const Cell& fill) {
+  if ((int)l.cells.size() < cols) l.cells.resize((size_t)cols, fill);
+}
+
 // ------------------------------------------------------------------------------------------------ Buffer
+
+void Buffer::normalizeLines(const Cell& fill) {
+  if (!hasScrollback) return;
+  const size_t top = std::min((size_t)std::max(ybase, 0), lines.size());
+  for (size_t i = 0; i < top; ++i) trimLine(lines[i], cols);
+  for (size_t i = top; i < lines.size(); ++i) expandLine(lines[i], cols, fill);
+}
 
 void Buffer::init(bool hasSb, int sb, int c, int r) {
   hasScrollback = hasSb;
@@ -232,6 +257,7 @@ void reflowLarger(Buffer& b, int newCols, int newRows, const Cell& nullCell) {
     // If these lines contain the cursor don't touch them, the program will handle fixing up wrapped lines
     // with the cursor (reflowCursorLine is off)
     if (absY >= y && absY < i) { y += n - 1; continue; }
+    for (int k = 0; k < n; k++) expandLine(lines[(size_t)(y + k)], newCols, nullCell);   // compact scrollback lines
     auto get = [&](int k) -> Line& { return lines[(size_t)(y + k)]; };
     // Copy buffer data to new locations
     int destLineIndex = 0;
@@ -332,6 +358,7 @@ void reflowSmaller(Buffer& b, int newCols, int newRows, const Cell& nullCell, in
     // If these lines contain the cursor don't touch them (reflowCursorLine is off)
     const int absoluteY = b.ybase + b.y;
     if (absoluteY >= y && absoluteY < y + n) continue;
+    for (int k = 0; k < n; k++) expandLine(lines[(size_t)(y + k)], oldCols, nullCell);   // compact scrollback lines
 
     std::vector<Line> newLines;
     auto get = [&](int k) -> Line& { return k < n ? lines[(size_t)(y + k)] : newLines[(size_t)(k - n)]; };
@@ -469,8 +496,10 @@ void Buffer::resize(int newCols, int newRows, const Cell& nullCell, int bufferSe
   // The following adjustments should only happen if the buffer has been initialized/filled
   if (!lines.empty()) {
     // Deal with columns increasing (reducing needs to happen after reflow)
+    // (a scrollback line is compact and stays so; the ones a reflow touches are widened as it reaches them)
     if (cols < newCols) {
-      for (auto& l : lines) resizeLine(l, newCols, nullCell);
+      const size_t top = hasScrollback ? std::min((size_t)std::max(ybase, 0), lines.size()) : 0;
+      for (size_t i = top; i < lines.size(); ++i) resizeLine(lines[i], newCols, nullCell);
     }
     // Resize rows in both directions as needed
     if (rows < newRows) {
@@ -523,11 +552,12 @@ void Buffer::resize(int newCols, int newRows, const Cell& nullCell, int bufferSe
     }
     // Trim the end of the line off if cols shrunk
     if (cols > newCols) {
-      for (auto& l : lines) resizeLine(l, newCols, nullCell);
+      for (auto& l : lines) if (lineLen(l) > newCols) l.cells.resize((size_t)newCols);   // (never widens a compact scrollback line)
     }
   }
   cols = newCols;
   rows = newRows;
+  normalizeLines(nullCell);
 }
 
 }}}  // namespace deck::vt::detail

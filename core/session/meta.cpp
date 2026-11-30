@@ -151,6 +151,9 @@ json tileMeta(TileState& t, const TileTick& in, double now, const json& settings
   m["effort"] = (f && has(f->lastEffort)) ? json(*f->lastEffort) : json();
   m["ultracode"] = !!(f && t.running && f->ultracodeSince(std::max(t.startedAt, live ? l->startedAt : 0.0)));
   m["browser"] = t.browser ? json(*t.browser) : json();
+  m["modelPin"] = t.kind == "claude" && has(t.model) ? json(*t.model) : json();
+  m["effortPin"] = t.kind == "claude" && has(t.effort) ? json(*t.effort) : json();
+  m["modelPending"] = t.modelPending;
   m["desk"] = has(t.desk) ? json(*t.desk) : json();
   m["attention"] = t.attentionAt != 0 && now - t.attentionAt < 10 * 60000.0 && !(t.lastInputAt > t.attentionAt);
   m["context"] = (f && f->lastContextTokens)
@@ -271,6 +274,7 @@ json deckMeta(const DeckInputs& in, const std::vector<std::pair<bool, json>>& ti
   o["triggers"] = in.triggers;
   o["restart"] = in.restart;
   o["browserOption"] = true;
+  o["modelOption"] = true;        // this deck takes setTileModel (the Model / Effort submenus; tilemodel.hpp)
   o["cloudOption"] = true;
   o["asks"] = in.asks;
   o["askLog"] = in.askLog;

@@ -189,11 +189,23 @@ ClaudeLaunch claudeLaunch(const ClaudeLaunchInput& in) {
   else { if (out.sessionId.empty()) out.sessionId = in.freshUuid; out.args = { "--session-id", out.sessionId }; }
   if (in.browser) out.args.push_back(*in.browser ? "--chrome" : "--no-chrome");
   if (!in.model.empty()) { out.args.push_back("--model"); out.args.push_back(in.model); }
+  if (!in.effort.empty()) { out.args.push_back("--effort"); out.args.push_back(in.effort); }
   if (!in.prompt.empty()) out.args.push_back(in.prompt);
   out.env = envFor(in.parentEnv, in.account);
   if (in.desk && !in.desk->empty()) envSet(out.env, "CLAUDE_ONCALL_KIND", *in.desk + "-desk");
   out.cwd = in.cwd;
   return out;
+}
+
+// ---------------------------------------------------------------- the renderer an account chose (lib/tuimode.js)
+const char* const kTuiFullscreenEnv = "CLAUDE_CODE_NO_FLICKER";
+bool tuiFullscreen(const std::string& settingsText) {
+  if (settingsText.empty()) return false;
+  const bool bom = settingsText.size() >= 3 && (unsigned char)settingsText[0] == 0xEF && (unsigned char)settingsText[1] == 0xBB && (unsigned char)settingsText[2] == 0xBF;
+  const json s = json::parse(bom ? settingsText.substr(3) : settingsText, nullptr, false);
+  if (s.is_discarded() || !s.is_object()) return false;
+  const auto it = s.find("tui");
+  return it != s.end() && it->is_string() && it->get<std::string>() == "fullscreen";
 }
 
 // ---------------------------------------------------------------- settings

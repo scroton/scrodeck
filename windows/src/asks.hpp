@@ -534,8 +534,10 @@ class AskPane {
 
   // ---- keys (49-asks.js asksZoom / asksKey / askOpenFor / askMenuItem, deck.onAskOpen)
   // F6: true = the asks had it (25-layout.js asks them first)
+  // Any open ask screen closes: every session's, one session's questions, its last answers (2026-11-29: "f6 when
+  // pressed from the ask screen to close the ask screen"; it closed only every session's)
   bool asksZoom() {
-    if (mode_ == "all") { closePane(); return true; }
+    if (isOpen()) { closePane(); return true; }
     if (asksFocused_) { openPane("all", asksPick_); return true; }
     return false;
   }
@@ -1206,7 +1208,7 @@ class AskPane {
     if (mode_ == "all") barTitle_ = !asks_.empty() ? "Asks \xC2\xB7 " + std::to_string(asks_.size()) + " session" + plural((int)asks_.size()) + " waiting" : "Asks \xC2\xB7 nothing waiting";
     else if (!lid.empty()) { const json* e = nullptr; for (auto& x : askLog_) if (str(x, "id") == lid) { e = &x; break; } barTitle_ = e ? askLogName(*e) + " \xC2\xB7 answered " + askTime(obj(*e, "at")) + " \xC2\xB7 read-only" : "Answered"; }
     else { const json* s = askSession(mode_); barTitle_ = s ? askName(*s) + " asks" : "Asks"; }
-    const std::string key = mode_ == "all" ? khZoom_ + " or " + khAsks_ : khAsks_;
+    const std::string key = khZoom_ + " or " + khAsks_;   // both close every ask screen (asksZoom, asksKey; 2026-11-29)
     barHint_ = !lid.empty() ? key + " closes \xC2\xB7 it shows here until the session asks again"
       : guest_ ? key + " closes \xC2\xB7 read-only: " + guestWhy_
       : key + " closes \xC2\xB7 Done sends that session its answers";

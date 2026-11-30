@@ -49,6 +49,9 @@ void testServer(const std::string& fixtures, const std::string& repoRoot);      
 void testAsks(const std::string& fixtures);                                     // asks_test.cpp      (lib/asks.js)
 void testViewer(const std::string& fixtures);                                   // viewer_test.cpp    (lib/viewer.js)
 void testDeskOpen(const std::string& fixtures);                                 // deskopen_test.cpp  (lib/deskopen.js)
+void testTileModelRules(const std::string& fixtures);                           // tilemodel_test.cpp (lib/tilemodel.js)
+void testDiverge(const std::string& fixtures);                                    // diverge_test.cpp   (lib/diverge.js)
+void testTuiMode(const std::string& fixtures);                                  // tuimode_test.cpp   (lib/tuimode.js)
 void testCloud(const std::string& fixtures);                                    // cloud_test.cpp     (lib/cloud.js)
 void testRemoteRules(const std::string& fixtures);                              // remoterule_test.cpp: lib/remoterule.js, lib/driverrule.js, and the deck under them
 void testParity(const std::string& fixtures);                                   // deck_parity_test.cpp: those four as the deck uses them

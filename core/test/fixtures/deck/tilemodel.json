@@ -1,0 +1,1401 @@
+{
+ "now": 1795539600000,
+ "models": [
+  {
+   "id": "claude-opus-5-5",
+   "name": "Opus 5.5",
+   "alias": "opus"
+  },
+  {
+   "id": "claude-sonnet-5-5",
+   "name": "Sonnet 5.5",
+   "alias": "sonnet"
+  },
+  {
+   "id": "claude-haiku-5-5",
+   "name": "Haiku 5.5",
+   "alias": "haiku"
+  },
+  {
+   "id": "claude-fable-5-2",
+   "name": "Fable 5.2",
+   "alias": "fable"
+  }
+ ],
+ "efforts": [
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max"
+ ],
+ "model": [
+  {
+   "v": "opus",
+   "out": "claude-opus-5-5"
+  },
+  {
+   "v": "Sonnet",
+   "out": "claude-sonnet-5-5"
+  },
+  {
+   "v": " haiku ",
+   "out": "claude-haiku-5-5"
+  },
+  {
+   "v": "FABLE",
+   "out": "claude-fable-5-2"
+  },
+  {
+   "v": "claude-opus-5-5",
+   "out": "claude-opus-5-5"
+  },
+  {
+   "v": "claude-sonnet-5-5",
+   "out": "claude-sonnet-5-5"
+  },
+  {
+   "v": "claude-haiku-5-5",
+   "out": "claude-haiku-5-5"
+  },
+  {
+   "v": "claude-fable-5-2",
+   "out": "claude-fable-5-2"
+  },
+  {
+   "v": "default",
+   "out": null
+  },
+  {
+   "v": "account",
+   "out": null
+  },
+  {
+   "v": "none",
+   "out": null
+  },
+  {
+   "v": "clear",
+   "out": null
+  },
+  {
+   "v": "account-default",
+   "out": null
+  },
+  {
+   "v": "",
+   "out": "unknown"
+  },
+  {
+   "v": "gpt-4",
+   "out": "unknown"
+  },
+  {
+   "v": "claude-opus-4-8",
+   "out": "unknown"
+  },
+  {
+   "v": null,
+   "out": null
+  },
+  {
+   "v": "low",
+   "out": "unknown"
+  },
+  {
+   "v": "MEDIUM",
+   "out": "unknown"
+  },
+  {
+   "v": "high",
+   "out": "unknown"
+  },
+  {
+   "v": "xhigh",
+   "out": "unknown"
+  },
+  {
+   "v": "max",
+   "out": "unknown"
+  },
+  {
+   "v": "ultra",
+   "out": "unknown"
+  },
+  {
+   "v": "x",
+   "out": "unknown"
+  }
+ ],
+ "effort": [
+  {
+   "v": "opus",
+   "out": "unknown"
+  },
+  {
+   "v": "Sonnet",
+   "out": "unknown"
+  },
+  {
+   "v": " haiku ",
+   "out": "unknown"
+  },
+  {
+   "v": "FABLE",
+   "out": "unknown"
+  },
+  {
+   "v": "claude-opus-5-5",
+   "out": "unknown"
+  },
+  {
+   "v": "claude-sonnet-5-5",
+   "out": "unknown"
+  },
+  {
+   "v": "claude-haiku-5-5",
+   "out": "unknown"
+  },
+  {
+   "v": "claude-fable-5-2",
+   "out": "unknown"
+  },
+  {
+   "v": "default",
+   "out": null
+  },
+  {
+   "v": "account",
+   "out": null
+  },
+  {
+   "v": "none",
+   "out": null
+  },
+  {
+   "v": "clear",
+   "out": null
+  },
+  {
+   "v": "account-default",
+   "out": null
+  },
+  {
+   "v": "",
+   "out": "unknown"
+  },
+  {
+   "v": "gpt-4",
+   "out": "unknown"
+  },
+  {
+   "v": "claude-opus-4-8",
+   "out": "unknown"
+  },
+  {
+   "v": null,
+   "out": null
+  },
+  {
+   "v": "low",
+   "out": "low"
+  },
+  {
+   "v": "MEDIUM",
+   "out": "medium"
+  },
+  {
+   "v": "high",
+   "out": "high"
+  },
+  {
+   "v": "xhigh",
+   "out": "xhigh"
+  },
+  {
+   "v": "max",
+   "out": "max"
+  },
+  {
+   "v": "ultra",
+   "out": "unknown"
+  },
+  {
+   "v": "x",
+   "out": "unknown"
+  }
+ ],
+ "plan": [
+  {
+   "cur": {},
+   "change": {
+    "model": "sonnet",
+    "effort": "medium"
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "changed": true
+   }
+  },
+  {
+   "cur": {},
+   "change": {
+    "effort": "low"
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": "low",
+    "changed": true
+   }
+  },
+  {
+   "cur": {},
+   "change": {
+    "model": null
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": null,
+    "changed": false
+   }
+  },
+  {
+   "cur": {},
+   "change": {
+    "effort": null
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": null,
+    "changed": false
+   }
+  },
+  {
+   "cur": {},
+   "change": {
+    "default": true
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": null,
+    "changed": false
+   }
+  },
+  {
+   "cur": {},
+   "change": {
+    "model": "nope"
+   },
+   "out": {
+    "ok": false,
+    "error": "unknown model \"nope\" (opus, sonnet, haiku, fable, or default)"
+   }
+  },
+  {
+   "cur": {},
+   "change": {
+    "effort": "nope"
+   },
+   "out": {
+    "ok": false,
+    "error": "unknown effort \"nope\" (low, medium, high, xhigh, max, or default)"
+   }
+  },
+  {
+   "cur": {},
+   "change": {
+    "model": "sonnet"
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "changed": true
+   }
+  },
+  {
+   "cur": {},
+   "change": {},
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": null,
+    "changed": false
+   }
+  },
+  {
+   "cur": {},
+   "change": {
+    "default": true,
+    "model": "haiku"
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "changed": true
+   }
+  },
+  {
+   "cur": {},
+   "change": {
+    "model": "default",
+    "effort": "default"
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": null,
+    "changed": false
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-opus-5-5",
+    "effort": "high"
+   },
+   "change": {
+    "model": "sonnet",
+    "effort": "medium"
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-opus-5-5",
+    "effort": "high"
+   },
+   "change": {
+    "effort": "low"
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-opus-5-5",
+    "effort": "low",
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-opus-5-5",
+    "effort": "high"
+   },
+   "change": {
+    "model": null
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": "high",
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-opus-5-5",
+    "effort": "high"
+   },
+   "change": {
+    "effort": null
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-opus-5-5",
+    "effort": null,
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-opus-5-5",
+    "effort": "high"
+   },
+   "change": {
+    "default": true
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": null,
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-opus-5-5",
+    "effort": "high"
+   },
+   "change": {
+    "model": "nope"
+   },
+   "out": {
+    "ok": false,
+    "error": "unknown model \"nope\" (opus, sonnet, haiku, fable, or default)"
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-opus-5-5",
+    "effort": "high"
+   },
+   "change": {
+    "effort": "nope"
+   },
+   "out": {
+    "ok": false,
+    "error": "unknown effort \"nope\" (low, medium, high, xhigh, max, or default)"
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-opus-5-5",
+    "effort": "high"
+   },
+   "change": {
+    "model": "sonnet"
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-opus-5-5",
+    "effort": "high"
+   },
+   "change": {},
+   "out": {
+    "ok": true,
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "changed": false
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-opus-5-5",
+    "effort": "high"
+   },
+   "change": {
+    "default": true,
+    "model": "haiku"
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-opus-5-5",
+    "effort": "high"
+   },
+   "change": {
+    "model": "default",
+    "effort": "default"
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": null,
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-sonnet-5-5"
+   },
+   "change": {
+    "model": "sonnet",
+    "effort": "medium"
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-sonnet-5-5"
+   },
+   "change": {
+    "effort": "low"
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-sonnet-5-5",
+    "effort": "low",
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-sonnet-5-5"
+   },
+   "change": {
+    "model": null
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": null,
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-sonnet-5-5"
+   },
+   "change": {
+    "effort": null
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "changed": false
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-sonnet-5-5"
+   },
+   "change": {
+    "default": true
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": null,
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-sonnet-5-5"
+   },
+   "change": {
+    "model": "nope"
+   },
+   "out": {
+    "ok": false,
+    "error": "unknown model \"nope\" (opus, sonnet, haiku, fable, or default)"
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-sonnet-5-5"
+   },
+   "change": {
+    "effort": "nope"
+   },
+   "out": {
+    "ok": false,
+    "error": "unknown effort \"nope\" (low, medium, high, xhigh, max, or default)"
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-sonnet-5-5"
+   },
+   "change": {
+    "model": "sonnet"
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "changed": false
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-sonnet-5-5"
+   },
+   "change": {},
+   "out": {
+    "ok": true,
+    "model": "claude-sonnet-5-5",
+    "effort": null,
+    "changed": false
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-sonnet-5-5"
+   },
+   "change": {
+    "default": true,
+    "model": "haiku"
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "model": "claude-sonnet-5-5"
+   },
+   "change": {
+    "model": "default",
+    "effort": "default"
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": null,
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "effort": "low"
+   },
+   "change": {
+    "model": "sonnet",
+    "effort": "medium"
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "effort": "low"
+   },
+   "change": {
+    "effort": "low"
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": "low",
+    "changed": false
+   }
+  },
+  {
+   "cur": {
+    "effort": "low"
+   },
+   "change": {
+    "model": null
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": "low",
+    "changed": false
+   }
+  },
+  {
+   "cur": {
+    "effort": "low"
+   },
+   "change": {
+    "effort": null
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": null,
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "effort": "low"
+   },
+   "change": {
+    "default": true
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": null,
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "effort": "low"
+   },
+   "change": {
+    "model": "nope"
+   },
+   "out": {
+    "ok": false,
+    "error": "unknown model \"nope\" (opus, sonnet, haiku, fable, or default)"
+   }
+  },
+  {
+   "cur": {
+    "effort": "low"
+   },
+   "change": {
+    "effort": "nope"
+   },
+   "out": {
+    "ok": false,
+    "error": "unknown effort \"nope\" (low, medium, high, xhigh, max, or default)"
+   }
+  },
+  {
+   "cur": {
+    "effort": "low"
+   },
+   "change": {
+    "model": "sonnet"
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-sonnet-5-5",
+    "effort": "low",
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "effort": "low"
+   },
+   "change": {},
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": "low",
+    "changed": false
+   }
+  },
+  {
+   "cur": {
+    "effort": "low"
+   },
+   "change": {
+    "default": true,
+    "model": "haiku"
+   },
+   "out": {
+    "ok": true,
+    "model": "claude-haiku-5-5",
+    "effort": null,
+    "changed": true
+   }
+  },
+  {
+   "cur": {
+    "effort": "low"
+   },
+   "change": {
+    "model": "default",
+    "effort": "default"
+   },
+   "out": {
+    "ok": true,
+    "model": null,
+    "effort": null,
+    "changed": true
+   }
+  }
+ ],
+ "step": [
+  {
+   "pending": [
+    "a"
+   ],
+   "views": [
+    {
+     "id": "a",
+     "kind": "claude",
+     "asleep": false,
+     "running": true,
+     "ready": false,
+     "background": 0,
+     "talking": false,
+     "lastKeyAt": 0
+    }
+   ],
+   "now": 1795539600000,
+   "out": {
+    "refresh": [],
+    "drop": []
+   }
+  },
+  {
+   "pending": [
+    "a"
+   ],
+   "views": [
+    {
+     "id": "a",
+     "kind": "claude",
+     "asleep": false,
+     "running": true,
+     "ready": true,
+     "background": 0,
+     "talking": false,
+     "lastKeyAt": 0
+    }
+   ],
+   "now": 1795539600000,
+   "out": {
+    "refresh": [
+     "a"
+    ],
+    "drop": []
+   }
+  },
+  {
+   "pending": [
+    "a"
+   ],
+   "views": [
+    {
+     "id": "a",
+     "kind": "claude",
+     "asleep": false,
+     "running": true,
+     "ready": true,
+     "background": 2,
+     "talking": false,
+     "lastKeyAt": 0
+    }
+   ],
+   "now": 1795539600000,
+   "out": {
+    "refresh": [],
+    "drop": []
+   }
+  },
+  {
+   "pending": [
+    "a"
+   ],
+   "views": [
+    {
+     "id": "a",
+     "kind": "claude",
+     "asleep": false,
+     "running": true,
+     "ready": true,
+     "background": 0,
+     "talking": true,
+     "lastKeyAt": 0
+    }
+   ],
+   "now": 1795539600000,
+   "out": {
+    "refresh": [],
+    "drop": []
+   }
+  },
+  {
+   "pending": [
+    "a"
+   ],
+   "views": [
+    {
+     "id": "a",
+     "kind": "claude",
+     "asleep": false,
+     "running": true,
+     "ready": true,
+     "background": 0,
+     "talking": false,
+     "lastKeyAt": 1795539595000
+    }
+   ],
+   "now": 1795539600000,
+   "out": {
+    "refresh": [],
+    "drop": []
+   }
+  },
+  {
+   "pending": [
+    "a"
+   ],
+   "views": [
+    {
+     "id": "a",
+     "kind": "claude",
+     "asleep": false,
+     "running": true,
+     "ready": true,
+     "background": 0,
+     "talking": false,
+     "lastKeyAt": 1795539569000
+    }
+   ],
+   "now": 1795539600000,
+   "out": {
+    "refresh": [
+     "a"
+    ],
+    "drop": []
+   }
+  },
+  {
+   "pending": [
+    "a",
+    "g",
+    "s",
+    "x"
+   ],
+   "views": [
+    {
+     "id": "a",
+     "kind": "claude",
+     "asleep": true,
+     "running": true,
+     "ready": true,
+     "background": 0,
+     "talking": false,
+     "lastKeyAt": 0
+    },
+    {
+     "id": "s",
+     "kind": "shell",
+     "asleep": false,
+     "running": true,
+     "ready": true,
+     "background": 0,
+     "talking": false,
+     "lastKeyAt": 0
+    },
+    {
+     "id": "x",
+     "kind": "claude",
+     "asleep": false,
+     "running": false,
+     "ready": false,
+     "background": 0,
+     "talking": false,
+     "lastKeyAt": 0
+    }
+   ],
+   "now": 1795539600000,
+   "out": {
+    "refresh": [
+     "x"
+    ],
+    "drop": [
+     "a",
+     "g",
+     "s"
+    ]
+   }
+  },
+  {
+   "pending": [],
+   "views": [
+    {
+     "id": "a",
+     "kind": "claude",
+     "asleep": false,
+     "running": true,
+     "ready": true,
+     "background": 0,
+     "talking": false,
+     "lastKeyAt": 0
+    }
+   ],
+   "now": 1795539600000,
+   "out": {
+    "refresh": [],
+    "drop": []
+   }
+  },
+  {
+   "pending": [
+    "a",
+    "b"
+   ],
+   "views": [
+    {
+     "id": "a",
+     "kind": "claude",
+     "asleep": false,
+     "running": true,
+     "ready": true,
+     "background": 0,
+     "talking": false,
+     "lastKeyAt": 0
+    },
+    {
+     "id": "b",
+     "kind": "claude",
+     "asleep": false,
+     "running": true,
+     "ready": false,
+     "background": 0,
+     "talking": false,
+     "lastKeyAt": 0
+    }
+   ],
+   "now": 1795539600000,
+   "out": {
+    "refresh": [
+     "a"
+    ],
+    "drop": []
+   }
+  }
+ ],
+ "requests": [
+  {
+   "raw": {
+    "v": 1,
+    "kind": "tile-model",
+    "id": "tm-20261124T120001Z-abcd",
+    "tile": "0f3c9a52-1111-4222-8333-444455556666",
+    "model": "sonnet",
+    "effort": "medium"
+   },
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": true,
+    "req": {
+     "id": "tm-20261124T120001Z-abcd",
+     "tile": "0f3c9a52-1111-4222-8333-444455556666",
+     "change": {
+      "model": "sonnet",
+      "effort": "medium"
+     },
+     "by": ""
+    }
+   }
+  },
+  {
+   "raw": {
+    "v": 1,
+    "kind": "tile-model",
+    "id": "tm-20261124T120001Z-abcd",
+    "tile": "0f3c9a52-1111-4222-8333-444455556666",
+    "default": true
+   },
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": true,
+    "req": {
+     "id": "tm-20261124T120001Z-abcd",
+     "tile": "0f3c9a52-1111-4222-8333-444455556666",
+     "change": {
+      "default": true
+     },
+     "by": ""
+    }
+   }
+  },
+  {
+   "raw": {
+    "v": 1,
+    "kind": "tile-model",
+    "id": "tm-20261124T120001Z-abcd",
+    "tile": "0f3c9a52-1111-4222-8333-444455556666",
+    "model": "sonnet",
+    "effort": "medium"
+   },
+   "id": "tm-20261124T120002Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": false,
+    "error": "the request names another id"
+   }
+  },
+  {
+   "raw": {
+    "v": 1,
+    "kind": "x",
+    "id": "tm-20261124T120001Z-abcd",
+    "tile": "0f3c9a52-1111-4222-8333-444455556666",
+    "model": "sonnet",
+    "effort": "medium"
+   },
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": false,
+    "error": "unknown kind \"x\""
+   }
+  },
+  {
+   "raw": {
+    "v": 1,
+    "kind": "tile-model",
+    "id": "tm-20261124T120001Z-abcd",
+    "tile": "",
+    "model": "sonnet",
+    "effort": "medium"
+   },
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": false,
+    "error": "no tile id (CLAUDE_DECK_TILE)"
+   }
+  },
+  {
+   "raw": {
+    "v": 1,
+    "kind": "tile-model",
+    "id": "tm-20261124T120001Z-abcd",
+    "tile": "zz",
+    "model": "sonnet",
+    "effort": "medium"
+   },
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": false,
+    "error": "no tile id (CLAUDE_DECK_TILE)"
+   }
+  },
+  {
+   "raw": {
+    "v": 1,
+    "kind": "tile-model",
+    "id": "tm-20261124T120001Z-abcd",
+    "tile": "0f3c9a52-1111-4222-8333-444455556666"
+   },
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": false,
+    "error": "nothing asked: give a model, an effort or default"
+   }
+  },
+  {
+   "raw": {
+    "v": 1,
+    "kind": "tile-model",
+    "id": "tm-20261124T120001Z-abcd",
+    "tile": "0f3c9a52-1111-4222-8333-444455556666",
+    "model": "gpt",
+    "effort": "medium"
+   },
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": false,
+    "error": "unknown model \"gpt\" (opus, sonnet, haiku, fable, or default)"
+   }
+  },
+  {
+   "raw": {
+    "v": 1,
+    "kind": "tile-model",
+    "id": "tm-20261124T120001Z-abcd",
+    "tile": "0f3c9a52-1111-4222-8333-444455556666",
+    "model": "sonnet",
+    "effort": "ultra"
+   },
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": false,
+    "error": "unknown effort \"ultra\" (low, medium, high, xhigh, max, or default)"
+   }
+  },
+  {
+   "raw": {
+    "v": 1,
+    "kind": "tile-model",
+    "id": "tm-20261124T120001Z-abcd",
+    "tile": "0f3c9a52-1111-4222-8333-444455556666",
+    "model": "sonnet",
+    "effort": "medium",
+    "expiresAt": "2000-01-01T00:00:00.000Z"
+   },
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": false,
+    "error": "expired: the session stopped waiting for it"
+   }
+  },
+  {
+   "raw": {
+    "v": 1,
+    "kind": "tile-model",
+    "id": "tm-20261124T120001Z-abcd",
+    "tile": "0f3c9a52-1111-4222-8333-444455556666",
+    "model": "sonnet",
+    "effort": "medium",
+    "expiresAt": "2099-01-01T00:00:00.000Z"
+   },
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": true,
+    "req": {
+     "id": "tm-20261124T120001Z-abcd",
+     "tile": "0f3c9a52-1111-4222-8333-444455556666",
+     "change": {
+      "model": "sonnet",
+      "effort": "medium"
+     },
+     "by": ""
+    }
+   }
+  },
+  {
+   "raw": {
+    "v": 1,
+    "kind": "tile-model",
+    "id": "tm-20261124T120001Z-abcd",
+    "tile": "0f3c9a52-1111-4222-8333-444455556666",
+    "model": "default",
+    "by": "  session:x   y "
+   },
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": true,
+    "req": {
+     "id": "tm-20261124T120001Z-abcd",
+     "tile": "0f3c9a52-1111-4222-8333-444455556666",
+     "change": {
+      "model": "default"
+     },
+     "by": "session:x y"
+    }
+   }
+  },
+  {
+   "raw": {
+    "v": 1,
+    "kind": "tile-model",
+    "id": "tm-20261124T120001Z-abcd",
+    "tile": "0f3c9a52-1111-4222-8333-444455556666",
+    "model": null,
+    "effort": "low"
+   },
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": true,
+    "req": {
+     "id": "tm-20261124T120001Z-abcd",
+     "tile": "0f3c9a52-1111-4222-8333-444455556666",
+     "change": {
+      "effort": "low"
+     },
+     "by": ""
+    }
+   }
+  },
+  {
+   "raw": {
+    "v": 1,
+    "kind": "tile-model",
+    "id": "tm-20261124T120001Z-abcd",
+    "tile": "0F3C9A52-1111-4222-8333-444455556666",
+    "model": "sonnet",
+    "effort": "medium"
+   },
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": true,
+    "req": {
+     "id": "tm-20261124T120001Z-abcd",
+     "tile": "0f3c9a52-1111-4222-8333-444455556666",
+     "change": {
+      "model": "sonnet",
+      "effort": "medium"
+     },
+     "by": ""
+    }
+   }
+  },
+  {
+   "raw": null,
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": false,
+    "error": "not a request"
+   }
+  },
+  {
+   "raw": [],
+   "id": "tm-20261124T120001Z-abcd",
+   "now": 1795539600000,
+   "out": {
+    "ok": false,
+    "error": "not a request"
+   }
+  },
+  {
+   "raw": {
+    "v": 1,
+    "kind": "tile-model",
+    "id": "tm-bad",
+    "tile": "0f3c9a52-1111-4222-8333-444455556666",
+    "model": "sonnet",
+    "effort": "medium"
+   },
+   "id": "tm-bad",
+   "now": 1795539600000,
+   "out": {
+    "ok": false,
+    "error": "the request names another id"
+   }
+  }
+ ],
+ "ids": [
+  {
+   "id": "tm-20261124T120001Z-abcd",
+   "ok": true
+  },
+  {
+   "id": "tm-20261124T120000Z-ABCD",
+   "ok": true
+  },
+  {
+   "id": "tm-20261124t120000z-abcd",
+   "ok": true
+  },
+  {
+   "id": "tm-20261124T120000Z-abcg",
+   "ok": false
+  },
+  {
+   "id": "tm-2026112T120000Z-abcd",
+   "ok": false
+  },
+  {
+   "id": "x",
+   "ok": false
+  },
+  {
+   "id": "",
+   "ok": false
+  }
+ ]
+}

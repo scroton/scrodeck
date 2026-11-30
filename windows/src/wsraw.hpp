@@ -426,7 +426,7 @@ class RawWsClient {
   }
   WsClient::StopInfo lastStop() const { return lastStop_; }
   int liveConnections() const { return c_ ? c_->liveConns.load() : 0; }
-  void testSilence() { std::shared_ptr<Core> c = c_; if (!c) return; c->lastFrame = 1; c->cv.notify_all(); }
+  void testSilence() { std::shared_ptr<Core> c = c_; if (!c) return; c->forceDead = true; c->cv.notify_all(); }
 
   void send(const std::string& text) {
     std::shared_ptr<Core> c = c_; if (!c) return;
@@ -461,6 +461,7 @@ class RawWsClient {
     std::mutex sendMu;                        // every write, and the withdrawing of `ws`
     std::shared_ptr<RawConn> ws;              // the open connection of the current reader (guarded by sendMu)
     std::atomic<bool> open{false};
+    std::atomic<bool> forceDead{false};       // (tests) testSilence(), as ws.hpp
     std::atomic<ULONGLONG> lastFrame{0}, lastSent{0};
     std::atomic<int> readers{0};
     std::atomic<bool> writerDone{false};
@@ -507,7 +508,7 @@ class RawWsClient {
         post(c, gen, WsOpen, "");
         c->cv.notify_all();
         PmdInflater inflater; inflater.noContext = k->noContext;
-        std::string msg, rawWhy, ioWhy; int msgOp = 0; bool msgDeflated = false;
+        std::string msg, rawWhy, ioWhy; bool sawClose = false; int msgOp = 0; bool msgDeflated = false;
         size_t at = 0;
         for (bool going = true; going;) {
           WsFrame f; std::string err;
@@ -528,7 +529,7 @@ class RawWsClient {
               // the deck's close frame: the answer to ours (the handshake is complete), or its own goodbye, answered
               // before the connection goes down (RFC 6455 5.5.1)
               if (!c->closeSent.load()) writeLive(c, live, wsCloseFrame(1000));
-              going = false; break;
+              sawClose = true; going = false; break;
             default:
               if (f.op != 0) {                // the first frame of a message
                 if (msgOp) { rawWhy = "a new message inside a fragmented one"; going = false; break; }
@@ -563,7 +564,7 @@ class RawWsClient {
           live->close();
         }
         c->liveConns--;
-        post(c, gen, WsClosed, "");
+        post(c, gen, WsClosed, !rawWhy.empty() ? rawWhy : !ioWhy.empty() ? ioWhy : sawClose ? "the deck sent a close frame" : "connection closed");
         if (!rawWhy.empty()) {
           if (c->allowFallback) { post(c, gen, WsFallback, rawWhy); break; }
           post(c, gen, WsFailed, "the exe's own socket: " + rawWhy);
@@ -587,13 +588,13 @@ class RawWsClient {
         c->cv.wait_for(l, std::chrono::milliseconds(2000), [&] { return c->quit || (c->open.load() && !c->queue.empty()); });
         if (c->quit) break;
         const ULONGLONG now = GetTickCount64();
-        if (c->open.load() && now - c->lastFrame.load() > WsClient::SILENCE_MS) { dead = true; gen = c->gen; }
+        if (c->open.load() && (now - c->lastFrame.load() > WsClient::SILENCE_MS || c->forceDead.exchange(false))) { dead = true; gen = c->gen; }
         else if (c->open.load() && !c->queue.empty()) { text.swap(c->queue.front()); c->queue.pop_front(); have = true; }
         else if (c->open.load() && now - c->lastSent.load() > WsClient::KEEPALIVE_MS) ping = true;
       }
       if (dead) {
         // ws.hpp's watchdog: the silent connection is given up AND closed before anything new connects
-        post(c, gen, WsClosed, "");
+        post(c, gen, WsClosed, "nothing heard for " + std::to_string(WsClient::SILENCE_MS / 1000) + " s (watchdog)");
         std::shared_ptr<Live> old;
         { std::lock_guard<std::mutex> l(c->m); old = c->live; c->live.reset(); }
         {

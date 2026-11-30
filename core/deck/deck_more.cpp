@@ -425,6 +425,70 @@ void D::bringHere(const std::string& id, std::function<void(bool)> done) {
   (*step)(0);
 }
 
+// ---------------------------------------------------------------- a move userswitch refused (2026-11-27)
+// The refused move's session is whole on the source account: the tile starts it again there. A DIVERGED refusal also
+// puts both copies in t.diverged (diverge.hpp), which the strip reads; its buttons come back through divergedChoice.
+void D::recoverRefusedMove(Tile& t, const std::string& fromId, const std::string& toId, const std::string& text) {
+  const Account* from = accountById(accounts, fromId);
+  const Account* to = toId.empty() ? nullptr : accountById(accounts, toId);
+  if (!from) throw std::runtime_error("unknown account: " + fromId);
+  const std::string sid = t.s.sessionId ? *t.s.sessionId : std::string();
+  json view;
+  if (diverge::refusedAsDiverged(text) && to) {
+    const json cmp = diverge::compare(*sm.files, diverge::findSession(*sm.files, from->dir, sid), diverge::findSession(*sm.files, to->dir, sid));
+    const json pub = publicAccounts(accounts);
+    auto label = [&](const Account* a) { for (const json& x : pub) if (x["id"] == a->id && x["label"].is_string()) return x["label"].get<std::string>(); return a->id; };
+    view = diverge::stripView(sid, from->id, label(from), to->id, label(to), cmp, diverge::refusalLasts(text));
+    logEvent("move", "tile " + id8(t.s.id) + " refused as DIVERGED: only " + from->id + " " + view["source"]["only"].dump() + ", only " + to->id + " " + view["target"]["only"].dump() + ", shared " + view["shared"].dump());
+  } else logEvent("move", "tile " + id8(t.s.id) + " refused (exit " + std::to_string(t.s.exitCode ? *t.s.exitCode : -1) + "): back on " + from->id);
+  SpawnSpec sp = respawnSpec(t);
+  sp.kind = "claude"; sp.account = from->id; sp.sessionId = t.s.sessionId; sp.cwd = t.s.cwd;
+  spawnTile(sp, &t);
+  t.replay.pushUncounted("\r\n[claude-deck] the move to " + (to ? to->id : std::string("the other account")) + " was refused; this session is back on " + from->id + "\r\n");
+  t.diverged = view.is_object() ? view : json(nullptr);
+  pushMeta();
+}
+
+// The strip's three buttons. stay: the strip closes (the tile already runs on the source). force: the same move with
+// --force (userswitch backs the target copy up). target: the SOURCE copy is backed up next to itself first (the account
+// switch's cleanup later retires the source copy and its only-source entries would be lost with it), then the target's
+// copy resumes as it is. A backup that fails puts the tile back on the source.
+void D::divergedChoice(const std::string& id, const std::string& choice, std::function<void()> ok, std::function<void(const std::string&)> err) {
+  Tile* tile = tileById(id);
+  if (!tile || !tile->diverged.is_object()) throw std::runtime_error("nothing to decide on this tile");
+  const std::string srcId = tile->diverged["source"]["account"].get<std::string>(), tgtId = tile->diverged["target"]["account"].get<std::string>();
+  const Account* from = accountById(accounts, srcId);
+  const Account* to = accountById(accounts, tgtId);
+  if (!from || !to) throw std::runtime_error("unknown account");
+  if (choice == "stay") { tile->diverged = nullptr; pushMeta(); ok(); return; }
+  if (choice == "force") { tile->diverged = nullptr; moveTile(id, to->id, { { "force", true } }, ok, err); return; }
+  if (choice != "target") throw std::runtime_error("unknown choice");
+  killPty(*tile, [this, id, srcId, tgtId, ok, err] {
+    Tile* t = tileById(id);
+    if (!t) { ok(); return; }
+    const Account* f = accountById(accounts, srcId);
+    const Account* g = accountById(accounts, tgtId);
+    const std::string sid = t->s.sessionId ? *t->s.sessionId : std::string();
+    const std::string file = f ? diverge::findSession(*sm.files, f->dir, sid) : std::string();
+    const std::string backup = file.empty() ? std::string() : diverge::backUp(*sm.files, file, now());
+    SpawnSpec sp = respawnSpec(*t);
+    sp.kind = "claude"; sp.sessionId = t->s.sessionId; sp.cwd = t->s.cwd;
+    if (backup.empty() || !g) {   // no backup, no switch: the tile goes back on the source as it was
+      sp.account = srcId;
+      try { spawnTile(sp, t); } catch (...) { /* the tile stays as it is */ }
+      pushMeta();
+      err("could not back up the " + srcId + " copy");
+      return;
+    }
+    logEvent("move", "tile " + id8(id) + " keeps " + tgtId + "'s copy; " + srcId + "'s copy backed up to " + backup.substr(backup.find_last_of("\\/") + 1));
+    t->tail.reset(); resetTile(id);
+    t->diverged = nullptr;
+    sp.account = tgtId;
+    try { spawnTile(sp, t); ok(); } catch (const std::exception& e) { err(e.what()); }
+    pushMeta();
+  });
+}
+
 // ---------------------------------------------------------------- account moves (main.js moveTile / moveAll)
 void D::moveTile(const std::string& id, const std::string& targetId, const json& opts, std::function<void()> ok, std::function<void(const std::string&)> err) {
   Tile* tile = tileById(id);
@@ -446,7 +510,8 @@ void D::moveTile(const std::string& id, const std::string& targetId, const json&
     resetTile(id);
     SpawnSpec sp = respawnSpec(*t, opts);
     sp.kind = "claude"; sp.account = targetAcct; sp.sessionId = t->s.sessionId; sp.cwd = t->s.cwd;
-    if (conversation) { sp.moveFrom = from; t->movePendingFrom = from; t->movePendingAt = now(); }
+    t->diverged = nullptr;
+    if (conversation) { sp.moveFrom = from; sp.force = js::truthy(js::get(opts, "force")); t->movePendingFrom = from; t->movePendingTo = targetAcct; t->movePendingAt = now(); }
     else sp.moveFrom.reset();
     try { spawnTile(sp, t); ok(); } catch (const std::exception& e) { err(e.what()); }
   });
@@ -868,7 +933,7 @@ void D::scanShellHosted() {
     if (!t.inShell || !t.pty) continue;
     const session::LiveRecord* l = t.s.sessionId ? live.get(*t.s.sessionId) : nullptr;
     if (l && l->alive && t.s.account && l->account == *t.s.account) continue;
-    t.s.kind = "shell"; t.s.account.reset(); t.s.sessionId.reset(); t.inShell = false; t.tail.reset(); t.s.knownTitle.reset(); t.s.lastStatus.reset(); t.s.browser.reset();
+    t.s.kind = "shell"; t.s.account.reset(); t.s.sessionId.reset(); t.inShell = false; t.tail.reset(); t.s.knownTitle.reset(); t.s.lastStatus.reset(); t.s.browser.reset(); t.s.model.reset(); t.s.effort.reset(); t.s.modelPending = false;
     t.claudeBound = false; t.claudePid = 0; t.claudeProcStart = json(); t.followRefused.reset();
     saveState(); pushMeta();
   }
@@ -898,7 +963,7 @@ void D::scanShellHosted() {
     // shellTookSession: the tile takes the session on in place; the running process is left alone
     t->s.kind = "claude"; t->s.account = c.live->account; t->s.sessionId = c.sessionId;
     if (js::truthy(c.live->cwd)) t->s.cwd = js::toString(c.live->cwd);
-    t->inShell = true; t->tail.reset(); t->s.knownTitle.reset(); t->s.lastStatus.reset(); t->s.lastStoppedInit = false; t->s.browser.reset(); t->trust.reset();
+    t->inShell = true; t->tail.reset(); t->s.knownTitle.reset(); t->s.lastStatus.reset(); t->s.lastStoppedInit = false; t->s.browser.reset(); t->s.model.reset(); t->s.effort.reset(); t->s.modelPending = false; t->trust.reset();
     t->direct = false; t->claudeBound = true; t->claudePid = c.live->pid.is_number() ? c.live->pid.get<double>() : 0; t->claudeProcStart = c.live->procStart; t->followRefused.reset();
     saveState(); pushMeta();
   };
@@ -935,6 +1000,77 @@ void D::scanShellHosted() {
     for (Tile* t : runningShells()) { const auto th = hosts.find(t->pid); if (t->pid != c.pid && th != hosts.end() && th->second == h->second) { one = t; n++; } }
     if (n == 1) place(one, c);
   }
+}
+
+// ---------------------------------------------------------------- a tile's own model and effort (main.js setTileModel; tilemodel.hpp)
+// The menu, the phone and the session's own request all end here. The fields are stored and saved at once; the tile restarts (the
+// same session resumed with --model / --effort) at its next idle, never mid-turn, so a busy tile is marked `modelPending`.
+// Nothing here touches any account's settings.json: the flags are the session's only.
+void D::tileModelTick() {
+  if (restarting || restoring(now())) return;
+  std::vector<std::string> pending;
+  for (auto& t : tiles) if (t->s.modelPending) pending.push_back(t->s.id);
+  if (pending.empty()) { if (tileModelTimer) { clearTimer(tileModelTimer); tileModelTimer = 0; } return; }
+  const double at = now();
+  const session::LiveMap live = readLive();
+  json views = json::array();
+  for (auto& t : tiles) {
+    const int bg = (t->pty && t->s.kind == "claude" && t->tail) ? (int)t->tail->background(t->s.startedAt, at).size() : 0;
+    views.push_back({ { "id", t->s.id }, { "kind", t->s.kind }, { "asleep", t->s.asleep }, { "running", !!t->pty }, { "ready", readyAfterStart(*t, live) },
+      { "talking", pauses.talking(t->s.id) }, { "background", bg }, { "lastKeyAt", numJ(t->s.lastKeyAt) } });
+  }
+  const json r = tileModelStep(pending, views, at);
+  for (const json& id : r["drop"]) { Tile* t = tileById(id.get<std::string>()); if (t) t->s.modelPending = false; }
+  for (const json& jid : r["refresh"]) {
+    const std::string id = jid.get<std::string>();
+    Tile* t = tileById(id); if (!t) continue;
+    t->s.modelPending = false;
+    logEvent("tile-model", "restarting " + id8(id) + " with " + (t->s.model ? *t->s.model : std::string("the default model")) + " / " + (t->s.effort ? *t->s.effort : std::string("the default effort")));
+    refreshTile(id, json(), [] {});
+  }
+  if (!r["drop"].empty() || !r["refresh"].empty()) pushMeta();
+}
+// change: { model?, effort?, default? } (a key present = set it; null / "default" = back to the account's)
+json D::setTileModel(const std::string& id, const json& change, std::string& why) {
+  Tile* t = tileById(id);
+  if (!t) { why = "no such tile"; return json(); }
+  if (t->s.kind != "claude") { why = "only a Claude tile has a model and effort"; return json(); }
+  const json p = tileModelPlan(t->s.model ? *t->s.model : std::string(), t->s.effort ? *t->s.effort : std::string(), change);
+  if (!js::truthy(js::get(p, "ok"))) { why = js::str(js::get(p, "error")); return json(); }
+  const std::string m = js::str(js::get(p, "model")), e = js::str(js::get(p, "effort"));
+  if (!js::truthy(js::get(p, "changed"))) return { { "ok", true }, { "model", optJ(m.empty() ? std::nullopt : std::optional<std::string>(m)) }, { "effort", optJ(e.empty() ? std::nullopt : std::optional<std::string>(e)) }, { "applies", "no change" } };
+  if (m.empty()) t->s.model.reset(); else t->s.model = m;
+  if (e.empty()) t->s.effort.reset(); else t->s.effort = e;
+  saveState();
+  std::string applies = "when this tile next starts";
+  if (!t->s.asleep) {
+    t->s.modelPending = true;
+    applies = t->pty ? "at the next idle (never mid-turn)" : "now";
+    if (!tileModelTimer) tileModelTimer = setTimer(2000, [this] { tileModelTick(); }, 2000);
+    tileModelTick();
+  }
+  pushMeta();
+  return { { "ok", true }, { "model", optJ(m.empty() ? std::nullopt : std::optional<std::string>(m)) }, { "effort", optJ(e.empty() ? std::nullopt : std::optional<std::string>(e)) },
+    { "applies", applies }, { "note", "takes effect after a restart of this tile; the first answer re-reads its context" } };
+}
+// the session's own request (bin/deck-tile-model): the tile named by its CLAUDE_DECK_TILE
+json D::applyTileModelRequest(const json& req) {
+  Tile* t = tileById(js::str(js::get(req, "tile")));
+  if (!t) return { { "ok", false }, { "error", "this deck has no such tile" } };
+  if (t->s.kind != "claude") return { { "ok", false }, { "error", "only a Claude tile has a model and effort" } };
+  noteReal("changed a tile's model or effort");
+  std::string why;
+  const std::string tid = t->s.id;
+  json r = setTileModel(tid, js::get(req, "change"), why);
+  if (!why.empty()) return { { "ok", false }, { "error", why } };
+  r["tileId"] = tid;
+  return r;
+}
+void D::startTileModelInbox() {
+  if (down) return;
+  tileModelInbox.reset(new TileModelInbox(*sm.files, *sm.clock, joinPath(stateDir, kTileModelDir), [this](const json& req) { return applyTileModelRequest(req); }));
+  tileModelInbox->start();
+  setTimer(kTileModelPollMs, [this] { if (tileModelInbox) tileModelInbox->drain(); }, kTileModelPollMs);
 }
 
 }}  // namespace deck::core

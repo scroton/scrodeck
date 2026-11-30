@@ -242,7 +242,8 @@ final class AskPane: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKU
 
   // ------------------------------------------------------------------ keys and clicks (asksZoom, askOpenFor, asksKey …)
   /// F6 (Cmd+Shift+Enter): true = the asks had it (25-layout.js asks them first)
-  func asksZoom() -> Bool { if mode == "all" { closePane(); return true }; return false }
+  // any open ask screen closes on F6: every session's, one session's questions, its last answers (2026-11-29)
+  func asksZoom() -> Bool { if isOpen { closePane(); return true }; return false }
   /// a session's own: its waiting ask; once that is answered, its last answers read-only, until it asks again
   @discardableResult func openFor(tileId: String?) -> Bool {
     guard let id = tileId, let t = model.tile(id), t.str("kind") == "claude" else { return false }

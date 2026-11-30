@@ -16,6 +16,8 @@
 #   setup\claude-setup-prompt.md        the prompt setup.ps1 hands to a Claude Code session (from setup\ in the repo)
 #   skills\deck-triggers\SKILL.md, scripts\deck-trigger.js, scripts\README.md   a companion the session installs
 #                                        into each account (no tests)
+#   skills\deck-tile-model\SKILL.md, bin\deck-tile-model   the session command that changes its own tile's model / effort
+#                                        (the skill goes into each account, the command into ~/.local/bin; 2026-11-24)
 # Nothing else of the repository: no main.js, no other lib file, no source maps, no tests.
 # Without -Exe the exe is built first (windows/build.ps1); with it nothing is compiled. Nothing is installed,
 # nothing is started.
@@ -161,6 +163,9 @@ Add-File (Join-Path $Root 'windows\edition.ps1') 'edition.ps1'
 # the setup session's prompt and the companion the session puts in each account (setup\claude-setup-prompt.md step 3)
 Add-File (Join-Path $Root 'setup\claude-setup-prompt.md') 'setup\claude-setup-prompt.md'
 foreach ($s in 'SKILL.md', 'scripts\deck-trigger.js', 'scripts\README.md') { Add-File (Join-Path $Root "skills\deck-triggers\$s") "skills\deck-triggers\$s" }
+# the session command that asks the deck for its own tile's model / effort (bin\deck-tile-model, a Node script; the skill says how)
+Add-File (Join-Path $Root 'skills\deck-tile-model\SKILL.md') 'skills\deck-tile-model\SKILL.md'
+Add-File (Join-Path $Root 'bin\deck-tile-model') 'bin\deck-tile-model'
 $readme = @"
 $($DeckEdition.Shortcut) $Version
 ===========================

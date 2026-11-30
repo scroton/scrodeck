@@ -76,6 +76,10 @@ class Terminal {
   const Line& line(int y) const;                  // viewport row of the ACTIVE buffer, 0 = top
   int scrollbackSize() const;                     // lines above the viewport — normal buffer only
   const Line& scrollbackLine(int i) const;        // 0 = oldest
+  // How many lines have been pushed into the scrollback since construction (monotonic; reset()/ESC[3J do not lower it).
+  // A viewer that keeps a scrolled-back view still counts these, not the size change: at the cap the size stops growing
+  // while lines are still pushed and the oldest trimmed.
+  unsigned long long scrollbackPushed() const;
 
   int cursorX() const;                            // 0..cols-1 (clamped: where a renderer draws it)
   int cursorXRaw() const;                         // xterm's buffer.x: equals cols() while a wrap is pending

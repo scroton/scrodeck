@@ -1,0 +1,101 @@
+{
+ "env": "CLAUDE_CODE_NO_FLICKER",
+ "rows": [
+  {
+   "text": "{\"tui\":\"fullscreen\"}",
+   "fullscreen": true
+  },
+  {
+   "text": "{\n  \"model\": \"opus\",\n  \"tui\": \"fullscreen\",\n  \"hooks\": {}\n}",
+   "fullscreen": true
+  },
+  {
+   "text": "﻿{\"tui\":\"fullscreen\"}",
+   "fullscreen": true
+  },
+  {
+   "text": "{\"tui\":\"default\"}",
+   "fullscreen": false
+  },
+  {
+   "text": "{\"tui\":\"classic\"}",
+   "fullscreen": false
+  },
+  {
+   "text": "{\"tui\":\"Fullscreen\"}",
+   "fullscreen": false
+  },
+  {
+   "text": "{\"tui\":\" fullscreen\"}",
+   "fullscreen": false
+  },
+  {
+   "text": "{\"tui\":true}",
+   "fullscreen": false
+  },
+  {
+   "text": "{\"tui\":null}",
+   "fullscreen": false
+  },
+  {
+   "text": "{\"tui\":[\"fullscreen\"]}",
+   "fullscreen": false
+  },
+  {
+   "text": "{\"model\":\"opus\"}",
+   "fullscreen": false
+  },
+  {
+   "text": "{}",
+   "fullscreen": false
+  },
+  {
+   "text": "[]",
+   "fullscreen": false
+  },
+  {
+   "text": "[\"fullscreen\"]",
+   "fullscreen": false
+  },
+  {
+   "text": "null",
+   "fullscreen": false
+  },
+  {
+   "text": "\"fullscreen\"",
+   "fullscreen": false
+  },
+  {
+   "text": "42",
+   "fullscreen": false
+  },
+  {
+   "text": "{\"tui\":\"fullscreen\"",
+   "fullscreen": false
+  },
+  {
+   "text": "{\"tui\":\"fullscreen\",}",
+   "fullscreen": false
+  },
+  {
+   "text": "",
+   "fullscreen": false
+  },
+  {
+   "text": " ",
+   "fullscreen": false
+  },
+  {
+   "text": "﻿",
+   "fullscreen": false
+  },
+  {
+   "text": "{\"env\":{\"tui\":\"fullscreen\"}}",
+   "fullscreen": false
+  },
+  {
+   "text": "{\"tui\":\"default\",\"tui\":\"fullscreen\"}",
+   "fullscreen": true
+  }
+ ]
+}

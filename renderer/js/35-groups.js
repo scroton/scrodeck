@@ -68,7 +68,7 @@ function showCtxMenu(ev, items, opts = {}) {
   items.forEach((it, i) => {
     if (it === '-') { const hr = document.createElement('div'); hr.className = 'ctx-sep'; m.appendChild(hr); return; }
     const row = document.createElement('div'); row.className = 'ctx-item' + (it.checked ? ' checked' : '') + (it.dim ? ' dim' : '') + (it.sub ? ' sub' : '');
-    row.textContent = it.label;
+    row.textContent = it.label; if (it.title) row.title = it.title;
     row.addEventListener('click', e => { e.stopPropagation(); ctxPick(i); });
     row.addEventListener('mousemove', () => ctxLight(i));
     m.appendChild(row); level.rows[i] = row;
@@ -176,6 +176,9 @@ function openTileMenu(ev, id, how = {}) {
   if (prompts.length) items.push({ label: 'Prompts', sub: prompts });
   // its questions on an ask page, or its last answers read-only (49-asks.js): the same as F7 with it selected
   { const ask = typeof askMenuItem === 'function' ? askMenuItem(t) : null; if (ask) items.unshift(ask, '-'); }
+  // Model and Effort (2026-11-24; lib/tilemodel.js): this tile's own, passed as --model / --effort on every start, never the
+  // account's settings. Right-click only. The tick = what the tile runs now (t.model / t.effort from its transcript); "(this tile)" = pinned.
+  if (t.kind === 'claude' && state.modelOption && typeof modelMenuItems === 'function') items.push(...modelMenuItems(t));
   // F1–F3 without the keyboard or a drag. Fill works on any grid; the named halves are a 2×2 idea, so
   // they only appear on a 2×2 (on bigger grids you place with the key chord or a drag).
   const g = GRID();
@@ -236,3 +239,27 @@ groupsBtn.addEventListener('contextmenu', ev => {
   openGroupsMenu(ev);
 });
 document.addEventListener('click', () => { groupsMenuOpen = false; });
+
+// The Model and Effort submenus of a Claude tile's right-click menu (the ids are the full ones, never aliases: a later alias change
+// must not move a tile silently; lib/tilemodel.js MODELS / EFFORTS are the same lists).
+const TILE_MODELS = [['claude-opus-5-5', 'Opus 5.5'], ['claude-sonnet-5-5', 'Sonnet 5.5'], ['claude-haiku-5-5', 'Haiku 5.5'], ['claude-fable-5-2', 'Fable 5.2']];
+const TILE_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+const MODEL_NOTE = 'takes effect after a restart of this tile; the first answer re-reads its context (at its next idle, never mid-turn)';
+function modelMenuItems(t) {
+  const note = t.modelPending ? `${MODEL_NOTE}. A change is waiting for this tile to go idle.` : MODEL_NOTE;
+  const runs = String(t.model || '').toLowerCase(), runsEffort = String(t.effort || '').toLowerCase();
+  const pickModel = v => deck.setTileModel(t.id, v === null ? { model: null } : { model: v });
+  const pickEffort = v => deck.setTileModel(t.id, v === null ? { effort: null } : { effort: v });
+  const mrows = [{ label: 'Account default', checked: !t.modelPin && !runs, title: note, run: () => pickModel(null) }];
+  for (const [id, name] of TILE_MODELS) {
+    const pinned = t.modelPin === id;
+    mrows.push({ label: pinned ? `${name} (this tile)` : name, checked: pinned || (!t.modelPin && runs === id), title: note, run: () => pickModel(id) });
+  }
+  const erows = [{ label: 'Account default', checked: !t.effortPin && !runsEffort, title: note, run: () => pickEffort(null) }];
+  for (const e of TILE_EFFORTS) {
+    const pinned = t.effortPin === e;
+    erows.push({ label: pinned ? `${e} (this tile)` : e, checked: pinned || (!t.effortPin && runsEffort === e), title: note, run: () => pickEffort(e) });
+  }
+  return ['-', { label: t.modelPin ? `Model: ${(TILE_MODELS.find(m => m[0] === t.modelPin) || [0, t.modelPin])[1]}` : 'Model', sub: mrows, title: note },
+    { label: t.effortPin ? `Effort: ${t.effortPin}` : 'Effort', sub: erows, title: note }];
+}

@@ -128,7 +128,7 @@ class WsClient {
   // (tests) how many connections this client has open right now, readers included that were given up
   int liveConnections() const { return c_ ? c_->liveConns.load() : 0; }
   // (tests) behave as if the connection had gone silent for a minute: the watchdog path, at once
-  void testSilence() { std::shared_ptr<Core> c = c_; if (!c) return; c->lastFrame = 1; c->cv.notify_all(); }
+  void testSilence() { std::shared_ptr<Core> c = c_; if (!c) return; c->forceDead = true; c->cv.notify_all(); }   // (a flag: a frame arriving at once would put lastFrame back)
 
   // queued while the socket is down (bridge.js keeps a queue the same way) and sent on open
   void send(const std::string& text) {
@@ -164,6 +164,7 @@ class WsClient {
     std::mutex sendMu;                        // every send-type call, and the withdrawing + closing of `ws`
     HINTERNET ws = nullptr;                   // the open websocket of the current reader (guarded by sendMu)
     std::atomic<bool> open{false};
+    std::atomic<bool> forceDead{false};       // (tests) testSilence(): the watchdog takes the connection as dead on its next look
     std::atomic<ULONGLONG> lastFrame{0};      // GetTickCount64 of the last frame received (or of the open)
     std::atomic<int> readers{0};
     std::atomic<bool> writerDone{false};
@@ -242,22 +243,23 @@ class WsClient {
         { std::lock_guard<std::mutex> sl(c->sendMu); c->ws = k.ws; c->open = true; }
         post(c, gen, WsOpen, "");
         c->cv.notify_all();
-        std::string msg;
+        std::string msg, closeWhy = "closed locally";    // closeWhy: said in the WsClosed event (ws.log)
         std::vector<char> buf(256 * 1024);
         for (;;) {
           DWORD got = 0; WINHTTP_WEB_SOCKET_BUFFER_TYPE type = WINHTTP_WEB_SOCKET_BINARY_MESSAGE_BUFFER_TYPE;
           const DWORD err = WinHttpWebSocketReceive(k.ws, buf.data(), (DWORD)buf.size(), &got, &type);
-          if (err != NO_ERROR) break;
+          if (err != NO_ERROR) { closeWhy = "WinHTTP receive error " + std::to_string((unsigned long)err); break; }
           if (type == WINHTTP_WEB_SOCKET_CLOSE_BUFFER_TYPE) {
             // The deck's close frame: its answer to ours (the handshake is complete), or its own goodbye, which is
             // answered with a close frame before the connection goes down (RFC 6455 5.5.1). Bounded: WinHTTP's
             // send timeout.
             if (!c->closeSent.load()) { std::lock_guard<std::mutex> sl(c->sendMu); if (live->ws.load()) WinHttpWebSocketShutdown(k.ws, WINHTTP_WEB_SOCKET_SUCCESS_CLOSE_STATUS, nullptr, 0); }
+            closeWhy = c->closeSent.load() ? "the deck answered our close frame" : "the deck sent a close frame";
             break;
           }
           c->lastFrame = GetTickCount64();
           msg.append(buf.data(), got);
-          if (msg.size() > (64u << 20)) break;   // not a deck frame: give the connection up rather than grow
+          if (msg.size() > (64u << 20)) { closeWhy = "a message over 64 MB"; break; }   // not a deck frame: give the connection up rather than grow
           if (type == WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE || type == WINHTTP_WEB_SOCKET_BINARY_MESSAGE_BUFFER_TYPE) { post(c, gen, WsMessage, msg); msg.clear(); }
           if (!current(c, gen)) break;
         }
@@ -273,7 +275,7 @@ class WsClient {
           k.closeAll();
         }
         c->liveConns--;
-        post(c, gen, WsClosed, "");
+        post(c, gen, WsClosed, closeWhy);
       } else {
         k.closeAll();
         if (!why.empty()) post(c, gen, WsFailed, why);
@@ -293,7 +295,7 @@ class WsClient {
         c->cv.wait_for(l, std::chrono::milliseconds(2000), [&] { return c->quit || (c->open.load() && !c->queue.empty()); });
         if (c->quit) break;
         // the watchdog: open, and nothing heard for a minute
-        if (c->open.load() && GetTickCount64() - c->lastFrame.load() > SILENCE_MS) { dead = true; gen = c->gen; }
+        if (c->open.load() && (GetTickCount64() - c->lastFrame.load() > SILENCE_MS || c->forceDead.exchange(false))) { dead = true; gen = c->gen; }
         else if (c->open.load() && !c->queue.empty()) { text.swap(c->queue.front()); c->queue.pop_front(); have = true; }
       }
       if (dead) {
@@ -301,7 +303,7 @@ class WsClient {
         // deck is still listening on it (then the deck frees the desk slot now, not when its TCP gives up), and
         // the handle closed, which takes the TCP connection down and wakes its reader out of its receive. The
         // window is told the deck is away, and a new reader starts connecting.
-        post(c, gen, WsClosed, "");
+        post(c, gen, WsClosed, "nothing heard for " + std::to_string(SILENCE_MS / 1000) + " s (watchdog)");
         std::shared_ptr<Live> old;
         { std::lock_guard<std::mutex> l(c->m); old = c->live; c->live.reset(); }
         {

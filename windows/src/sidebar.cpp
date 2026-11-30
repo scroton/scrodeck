@@ -958,6 +958,47 @@ struct SidebarPainter {
     }
     return best;
   }
+  // A move userswitch refused as DIVERGED (2026-11-27; 30-tiles.js renderDiverged, css .t-diverged): the tile runs on the
+  // source again; this strip says what each copy holds and offers the three ways on. The words and numbers come from the
+  // core (core/deck/diverge.hpp stripView, meta `diverged`). Returns its height; draws it when `draw`.
+  float divergedStrip(const json& t, float cx, float y, float cw, bool draw) {
+    const json& d = O(t, "diverged");
+    const std::string id = S(t, "id");
+    const json& src = O(d, "source"); const json& tgt = O(d, "target");
+    const std::wstring sl = W(S(src, "label")), tl = W(S(tgt, "label"));
+    auto cnt = [&](const json& v) { return v.is_number() ? fmt(L"%d", (int)v.get<double>()) : std::wstring(L"?"); };
+    const std::wstring shared = cnt(d.value("shared", json()));
+    const std::wstring title = L"The move to " + tl + L" was refused: each copy has entries the other lacks.";
+    const std::wstring ls = sl + L": " + cnt(src.value("only", json())) + L" only here \u00b7 " + shared + L" shared \u00b7 last active " + W(S(src, "lastText"));
+    const std::wstring lt = tl + L": " + cnt(tgt.value("only", json())) + L" only here \u00b7 " + shared + L" shared \u00b7 last active " + W(S(tgt, "lastText"));
+    struct Row { std::wstring label, note; std::string choice; std::wstring tip; Rgba edge; };
+    const std::vector<Row> rows = {
+      { L"Move anyway: " + tl + L"'s copy is backed up", sl + L"'s copy, " + W(S(src, "sizeText")) + L", moves over", "force", L"The same move with --force: userswitch backs the " + tl + L" copy up first", kDanger },
+      { L"Use " + tl + L"'s copy", tl + L"'s copy, " + W(S(tgt, "sizeText")) + L"; " + sl + L"'s is backed up first", "target", L"Resume " + tl + L"'s copy as it is; the " + sl + L" copy is first backed up next to itself", Rgba::hex(0x5a5a5a) },
+      { L"Stay on " + sl, sl + L"'s copy, " + W(S(src, "sizeText")) + L", as it was", "stay", L"Close this strip: the session keeps running on " + sl, kGreen } };
+    const Font f = F(10); const float lh = 13.f;
+    const float tx = cx + 2 + 4, tw0 = std::max(10.f, cw - 2 - 8);
+    float h = 3;
+    h += wrap(title, tx, y + h, tw0, f, kAmber, lh, 0, false, draw);
+    h += 2; h += wrap(ls, tx, y + h, tw0, f, Rgba::hex(0xc9c9c9), lh, 0, false, draw);
+    h += 2; h += wrap(lt, tx, y + h, tw0, f, Rgba::hex(0xc9c9c9), lh, 0, false, draw);
+    for (const Row& r : rows) {
+      h += 2;
+      const float bw = std::min(tw(r.label, f) + 12 + 2, tw0), bh = 16;
+      if (draw) {
+        const RectF br(tx, y + h, bw, bh);
+        const bool hot = st.hover == id && st.hoverPart == "diverged" && st.hoverArg == r.choice;
+        fill(br, hot ? Rgba::hex(0x303030) : kBtn); border(br, r.edge);
+        g.pushClip(br); tIn(r.label, br, f, kFg, Align::Center, true); g.popClip();
+        zone("diverged", id, br, r.tip, r.choice);
+      }
+      h += bh + 1;
+      h += wrap(r.note, tx, y + h, tw0, f, kFaint, lh, 0, false, draw);
+    }
+    h += 3;
+    if (draw) { fill(RectF(cx, y, 2, h), kAmber); }
+    return h;
+  }
   float holdForm(const json& t, float cx, float y, float cw, bool draw);
 
   float tile(const json& t, float x, float y, float w, bool draw, float knownH) {
@@ -989,7 +1030,8 @@ struct SidebarPainter {
     const std::wstring abbrW = W(abbr), ageText = fmtAge(now - (isNum(t, "lastAt") ? N(t, "lastAt") : now));
     const bool cloudTop = isCloud && !abbr.empty(), cloudSub = isCloud && abbr.empty();
     AskMark mark; if (kind == "claude" && !(O(O(settings, "asks"), "showMarks").is_boolean() && !O(O(settings, "asks"), "showMarks").get<bool>())) mark = askMark(S(t, "sessionId"));
-    const std::wstring effortText = ultra ? L"ultracode" : W(effort);
+    const bool modelPending = kind == "claude" && t.contains("modelPending") && t["modelPending"].is_boolean() && t["modelPending"].get<bool>();   // a model / effort change waits for the next idle
+    const std::wstring effortText = modelPending ? L"restart pending" : ultra ? L"ultracode" : W(effort);
     const bool showEffort = effortTag && kind == "claude" && !effortText.empty();
     const bool maxLvl = level == "max";
     const Font effF = F(10, maxLvl ? 700 : 600);
@@ -1081,12 +1123,15 @@ struct SidebarPainter {
     const size_t mailN = amail.is_array() ? amail.size() : 0;
     const size_t heldN = heldN0 + mailN;
 
+    const json& dvj = O(t, "diverged");                                  // a move refused as DIVERGED (30-tiles.js renderDiverged): both copies, three buttons
+    const bool hasDv = dvj.is_object() && dvj.contains("source") && dvj.contains("target");
     float yy = top + topH;
-    float subY = 0, barsY = 0, msgY = 0, msgH = 0, heldY = 0, actY = 0;
+    float subY = 0, barsY = 0, msgY = 0, msgH = 0, heldY = 0, dvY = 0, actY = 0;
     if (showSub) { yy += 1 - 2; subY = yy; yy += 12; }                 // gap 1, margin-top -2, 12px line
     if (showBars) { yy += 1 + 2; barsY = yy; yy += bars(t, cx, yy, cw, false, false, id) + 1; }   // margin 2px 0 1px
     if (showMsg) { yy += 1; msgY = yy; msgH = wrap(msg, cx, yy, cw, msgF, kFg, 13, clampN, true, false) + 2; yy += msgH; }
     if (heldN) { yy += 1 + 1; heldY = yy; yy += 13.f * heldN + (heldN - 1); }
+    if (hasDv) { yy += 1 + 1; dvY = yy; yy += divergedStrip(t, cx, yy, cw, false); }
     const State::Confirm* cf = nullptr; { auto ci = st.confirm.find(id); if (ci != st.confirm.end()) cf = &ci->second; }
     if (isActive) { yy += 1 + 1; actY = yy; yy += actions(t, cx, 0, cw, false, cf); }
     yy += kPadY + 1;
@@ -1215,7 +1260,7 @@ struct SidebarPainter {
         tb(effortText, tx, tbase, effWd, effF, ec, Align::Left, false, br ? (ID2D1Brush*)br.p : nullptr);
       } else tb(effortText, tx, tbase, effWd, effF, ec, Align::Left, false);
       tracking = 0;
-      zone("tile", id, er, ultra ? L"ultracode on · effort " + (effort.empty() ? std::wstring(L"?") : W(effort)) : std::wstring(L"effort level of the last answer"));
+      zone("tile", id, er, modelPending ? std::wstring(L"a model / effort change takes effect when this tile next goes idle; the first answer after it re-reads its context") : ultra ? L"ultracode on · effort " + (effort.empty() ? std::wstring(L"?") : W(effort)) : std::wstring(L"effort level of the last answer"));
       px += effWd + 6;
     }
     if (quad) {
@@ -1343,6 +1388,7 @@ struct SidebarPainter {
         hy += 14;
       }
     }
+    if (hasDv) divergedStrip(t, cx, dvY, cw, true);
     if (isActive) actions(t, cx, actY, cw, true, cf);
 
     // ---- the pin: on the tile's outer top corner, half outside it (.t-pin 13×13 at -5,-5 of the padding box)
@@ -1700,7 +1746,7 @@ struct SidebarPainter {
     const json& r = O(meta, "restart");
     const bool restartSupported = r.is_object(), armed = truthy(r, "armed"), offer = !armed && truthy(r, "update");
     std::string driver = S(settings, "driver"); if (driver.empty()) driver = "auto";
-    struct T { std::string id; float w; std::wstring tip; float minW = 0; };
+    struct T { std::string id; float w; std::wstring tip; bool noClock = false; };
     const std::wstring clock = fmtClock(now); const Font cf = F(12.5f);
     const float clockW = tw(clock, cf, true);
     std::vector<T> ts;
@@ -1737,27 +1783,59 @@ struct SidebarPainter {
     if (st.claudeOff) for (auto& t : ts) {
       if (t.id == "moveall-btn") t.tip = L"Claude sessions are switched off in this local deck: there are none to move";
     }
-    if (sbRight) std::reverse(ts.begin(), ts.end());   // body.sb-right #sb-tools { flex-direction: row-reverse }
-    // too narrow for the row: the buttons shrink (flex-shrink 1, in proportion to their width) down to their icon;
-    // the collapse button is all padding and content, so it keeps its width
-    for (auto& t : ts) t.minW = t.id == "collapse" ? t.w : t.id == "settings-btn" ? 16.f : 15.f;
-    float sum = 0; for (auto& t : ts) sum += t.w;
-    if (sum > w) {
-      std::vector<bool> frozen(ts.size(), false);
-      for (int pass = 0; pass < 10; pass++) {
-        float fixedW = 0, flexW = 0;
-        for (size_t i = 0; i < ts.size(); i++) { if (frozen[i]) fixedW += ts[i].minW; else flexW += ts[i].w; }
-        if (flexW <= 0) break;
-        const float k = std::max(0.f, (w - fixedW) / flexW); bool again = false;
-        for (size_t i = 0; i < ts.size(); i++) if (!frozen[i] && ts[i].w * k < ts[i].minW) { frozen[i] = true; again = true; }
-        if (!again) { for (size_t i = 0; i < ts.size(); i++) ts[i].w = frozen[i] ? ts[i].minW : ts[i].w * k; break; }
-        if (pass == 9) for (size_t i = 0; i < ts.size(); i++) ts[i].w = ts[i].minW;
+    // Too narrow for the row (a small laptop, two windows side by side): nothing is squeezed. An icon is never drawn
+    // under its natural size and icons never overlap. The clock goes first (the collapse button is then its arrow
+    // alone); then icons move into the "..." button's menu, the first of moveall, drive, restart, groups, msgs, bars,
+    // search to go first. Collapse, settings and "..." always stay. (2026-11-25; the Electron row shrinks its
+    // buttons with flex-shrink, which this row did too - the twin of that squeeze is what this replaces.)
+    sb.overflow_.clear();
+    const float moreW = 26;
+    const std::vector<T> allTools = ts;
+    {
+      auto total = [&] { float s2 = 0; for (auto& t : ts) s2 += t.w; return s2; };
+      static const char* const kOrder[] = { "moveall-btn", "drive-btn", "restart-btn", "groups-btn", "msgs-btn", "bars-btn", "search-btn" };
+      if (total() > w) for (auto& t : ts) if (t.id == "collapse") { t.w = 5 + 14 + 5; t.noClock = true; }
+      if (total() > w) {
+        ts.insert(ts.end() - 1, T{ "tools-more", moreW, L"More: the icons that did not fit" });   // before settings, the end of .tools-right
+        for (const char* id : kOrder) {
+          if (total() <= w) break;
+          for (size_t i = 0; i < ts.size(); i++) if (ts[i].id == id) { ts.erase(ts.begin() + i); break; }
+        }
       }
-      { bool all = true; for (bool b : frozen) all = all && b; if (all) for (auto& t : ts) t.w = t.minW; }
-      sum = 0; for (auto& t : ts) sum += t.w;
     }
+    if (sbRight) std::reverse(ts.begin(), ts.end());   // body.sb-right #sb-tools { flex-direction: row-reverse }
+    float sum = 0; for (auto& t : ts) sum += t.w;
     const float gap = ts.size() > 1 ? std::max(0.f, (w - sum) / (ts.size() - 1)) : 0;   // justify-content: space-between
     float bx = sbRight && sum > w ? x + w - sum : x;
+    // what each icon looks like and which picture it has (the row and the "..." menu draw the same)
+    struct Look { Rgba c, bg; bool off = false; std::string icon; };
+    auto look = [&](const T& t, bool hot) {
+      Look l; l.c = hot ? kFg : kDim; l.bg = hot ? Rgba::hex(0x1f1f1f) : kNone; l.icon = t.id;
+      if (t.id == "search-btn" && st.searchOpen) { l.c = kFg; l.bg = Rgba::hex(0x262626); }
+      if (t.id == "groups-btn" && st.grouped) { l.c = kFg; l.bg = Rgba::hex(0x262626); }
+      if (t.id == "msgs-btn" && !st.showMsgs) { l.c = kFaint; l.off = true; }
+      if (t.id == "bars-btn" && !st.showBars) { l.c = kFaint; l.off = true; }
+      if (t.id == "drive-btn" && claim) {             // css #drive-btn.drive-mine / .drive-other / .drive-auto; the icon is WHO drives
+        if (driver == driveMe) l.c = kGreen; else if (driver != "auto") l.c = kFaint; else l.c = kDim;
+        l.icon = driver == "office" ? "drive-office" : driver == "remote" ? "drive-remote" : driver == "auto" ? "drive-auto" : "drive-btn";
+      } else if (t.id == "drive-btn") { if (driver == "phone") l.c = kGreen; else if (driver == "desk") l.c = kFaint; }
+      if (t.id == "restart-btn") { if (armed) l.c = Rgba::hex(0xfbbf24); else if (offer) l.c = kGreen; }
+      if (st.claudeOff && t.id == "moveall-btn") { l.c = Rgba::hex(0x3c3c3c); l.bg = kNone; }   // not here: the icon stays, unlit
+      return l;
+    };
+    for (auto& t : ts) if (t.id == "tools-more") {
+      for (auto& a : allTools) {
+        if (a.id == "collapse" || a.id == "settings-btn") continue;
+        bool kept = false; for (auto& k : ts) if (k.id == a.id) kept = true;
+        if (kept) continue;
+        const Look l = look(a, false);
+        static const std::pair<const char*, const wchar_t*> kNames[] = { { "search-btn", L"Search" }, { "groups-btn", L"Groups" }, { "msgs-btn", L"Messages" },
+          { "bars-btn", L"Usage bars" }, { "moveall-btn", L"Move sessions" }, { "drive-btn", L"Who drives the size" }, { "restart-btn", L"Restart when quiet" } };
+        std::wstring nm = W(a.id); for (auto& kv : kNames) if (a.id == kv.first) nm = kv.second;   // a short name; the long text stays the icon's tooltip
+        sb.overflow_.push_back({ a.id, l.icon, nm, a.tip, l.off, l.c });
+      }
+      if (sbRight) std::reverse(sb.overflow_.begin(), sb.overflow_.end());
+    }
     for (auto& t : ts) {
       const bool hot = hov("tool", t.id);
       if (t.id == "collapse") {
@@ -1765,22 +1843,17 @@ struct SidebarPainter {
         if (hot) fill(br, Rgba::hex(0x1f1f1f));
         const Rgba c = hot ? kFg : kDim;
         toolIcon("collapse", rnd(br.x + 5), rnd(br.y + 5), c, false);
-        tIn(clock, RectF(br.x + 5 + 14 + 5, br.y, clockW + 2, 24), cf, c, Align::Left, false, true);
+        if (!t.noClock) tIn(clock, RectF(br.x + 5 + 14 + 5, br.y, clockW + 2, 24), cf, c, Align::Left, false, true);
+        zone("tool", t.id, br, t.tip);
+      } else if (t.id == "tools-more") {
+        const RectF br(bx, y, t.w, 26);
+        fill(br, hot ? Rgba::hex(0x1f1f1f) : kNone);
+        const Rgba c = hot ? kFg : kDim;
+        for (int i = -1; i <= 1; i++) g.rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(rnd(br.x + br.w / 2) + 4.5f * i, rnd(br.y + 13)), 1.4f, 1.4f), g.b(c));
         zone("tool", t.id, br, t.tip);
       } else {
         const RectF br(bx, y, t.w, 26);
-        Rgba c = hot ? kFg : kDim, bg = hot ? Rgba::hex(0x1f1f1f) : kNone; bool off = false;
-        if (t.id == "search-btn" && st.searchOpen) { c = kFg; bg = Rgba::hex(0x262626); }
-        if (t.id == "groups-btn" && st.grouped) { c = kFg; bg = Rgba::hex(0x262626); }
-        if (t.id == "msgs-btn" && !st.showMsgs) { c = kFaint; off = true; }
-        if (t.id == "bars-btn" && !st.showBars) { c = kFaint; off = true; }
-        std::string icon = t.id;
-        if (t.id == "drive-btn" && claim) {             // css #drive-btn.drive-mine / .drive-other / .drive-auto; the icon is WHO drives
-          if (driver == driveMe) c = kGreen; else if (driver != "auto") c = kFaint; else c = kDim;
-          icon = driver == "office" ? "drive-office" : driver == "remote" ? "drive-remote" : driver == "auto" ? "drive-auto" : "drive-btn";
-        } else if (t.id == "drive-btn") { if (driver == "phone") c = kGreen; else if (driver == "desk") c = kFaint; }
-        if (t.id == "restart-btn") { if (armed) c = Rgba::hex(0xfbbf24); else if (offer) c = kGreen; }
-        if (st.claudeOff && t.id == "moveall-btn") { c = Rgba::hex(0x3c3c3c); bg = kNone; }   // not here: the icon stays, unlit
+        const Look lk = look(t, hot); const Rgba c = lk.c, bg = lk.bg; const bool off = lk.off; const std::string icon = lk.icon;
         fill(br, bg);
         const float isz = t.id == "settings-btn" ? 16.f : 15.f;
         // css body.anim-on #restart-btn.armed svg: rs-turn, one turn in 2.4 s, linear
@@ -1949,11 +2022,14 @@ void drawCtxMenu(Gfx& g, const json& meta, const State& st, CtxMenu& m, float vi
   }
   const std::wstring tick = L"\x2713 ";
   float w = 150, h = 2 + 6;
+  bool anyIcon = false; for (auto& it : m.items) if (!it.icon.empty()) anyIcon = true;
+  const float iconW = anyIcon ? 15.f + 8.f : 0.f;   // a menu of tool icons: the picture, then the label
   for (auto& it : m.items) {
     if (it.sep) { h += 7; continue; }
-    w = std::max(w, std::ceil(p.tw((it.checked ? tick : std::wstring()) + it.label, f)) + 20 + 6 + 2 + (it.sub.empty() ? 0.f : 22.f));
+    w = std::max(w, std::ceil(p.tw((it.checked ? tick : std::wstring()) + it.label, f)) + 20 + 6 + 2 + iconW + (it.sub.empty() ? 0.f : 22.f));
     h += lh + 10;
   }
+  w = std::min(w, std::max(150.f, viewW - 12));   // (a long tooltip does not make a menu wider than the window)
   const RectF box = p.snap(RectF(std::max(0.f, std::min(m.x, viewW - w - 6)), std::max(0.f, std::min(m.y, viewH - h - 6)), w, h));
   shadow(g, box, 8, 24, 0.667f);
   p.fill(box, Rgba::hex(0x1c1c1c)); p.border(box, Rgba::hex(0x3a3a3a));
@@ -1963,9 +2039,12 @@ void drawCtxMenu(Gfx& g, const json& meta, const State& st, CtxMenu& m, float vi
     if (it.sep) { p.fill(RectF(box.x + 4, y + 3, box.w - 8, 1), Rgba::hex(0x333333)); y += 7; continue; }
     const RectF row(box.x + 4, y, box.w - 8, lh + 10);
     if ((int)i == m.hover) p.fill(row, Rgba::hex(0x2a2a2a));
-    float tx = row.x + 10; const float base = row.y + 5 + p.baseIn(lh, 12.5f);
+    float tx = row.x + 10 + iconW; const float base = row.y + 5 + p.baseIn(lh, 12.5f);
+    if (!it.icon.empty()) p.toolIcon(it.icon, p.rnd(row.x + 10), p.rnd(row.y + (row.h - 15) / 2), it.iconColor, it.iconOff);
     if (it.checked) { const float cw = p.tw(tick, f); p.tb(tick, tx, base, cw + 2, f, kGreen, Align::Left, false); tx += cw; }
-    p.tb(it.label, tx, base, row.r() - 10 - tx + 2 - (it.sub.empty() ? 0.f : 22.f), f, it.dim ? kDim : kFg, Align::Left, false);
+    std::wstring lab = it.label; const float room = row.r() - 10 - tx - (it.sub.empty() ? 0.f : 22.f);
+    if (p.tw(lab, f) > room) { while (lab.size() > 1 && p.tw(lab + L"\x2026", f) > room) lab.pop_back(); lab += L"\x2026"; }   // too long for the menu: ends in an ellipsis, never cut
+    p.tb(lab, tx, base, row.r() - 10 - tx + 2 - (it.sub.empty() ? 0.f : 22.f), f, it.dim ? kDim : kFg, Align::Left, false);
     if (!it.sub.empty()) p.tb(L"\x25B8", row.r() - 10 - 12, base, 12, f, kDim, Align::Right, false);   // .ctx-item.sub::after
     m.rows[i] = row;
     y += lh + 10;
