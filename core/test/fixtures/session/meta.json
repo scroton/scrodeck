@@ -562,9 +562,13 @@
         "exitCode": null,
         "cwd": "C:\\work",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -743,9 +747,13 @@
         "exitCode": null,
         "cwd": "C:\\work",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -928,9 +936,13 @@
         "exitCode": null,
         "cwd": "C:\\work",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -1104,9 +1116,13 @@
         "exitCode": 3,
         "cwd": "C:\\work",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -1280,9 +1296,13 @@
         "exitCode": 3,
         "cwd": "C:\\work",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -1618,9 +1638,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -1799,9 +1823,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [
       {
@@ -1991,9 +2019,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -2200,9 +2232,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -2397,9 +2433,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -2600,9 +2640,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [
       {
@@ -2803,9 +2847,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -2996,9 +3044,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [
       {
@@ -3194,9 +3246,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -3368,9 +3424,13 @@
         "exitCode": 0,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -3734,7 +3794,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "p1",
@@ -3775,7 +3838,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "b",
@@ -3816,7 +3882,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "d",
@@ -3854,7 +3923,10 @@
         "exitCode": -1,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "a",
@@ -3895,7 +3967,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "c",
@@ -3936,9 +4011,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -4167,7 +4246,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "p2",
@@ -4208,7 +4290,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "d",
@@ -4246,7 +4331,10 @@
         "exitCode": -1,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "b",
@@ -4287,7 +4375,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "a",
@@ -4328,7 +4419,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "c",
@@ -4369,9 +4463,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -4593,7 +4691,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "p2",
@@ -4634,7 +4735,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "d",
@@ -4672,7 +4776,10 @@
         "exitCode": -1,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "b",
@@ -4713,7 +4820,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "a",
@@ -4754,7 +4864,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "c",
@@ -4795,9 +4908,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -5454,7 +5571,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "nosession",
@@ -5495,7 +5615,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "sleeping",
@@ -5533,7 +5656,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "waking",
@@ -5571,7 +5697,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "idle-old",
@@ -5612,7 +5741,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "idle-new",
@@ -5653,7 +5785,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "shown",
@@ -5696,7 +5831,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "held",
@@ -5745,7 +5883,10 @@
           "state": "held",
           "note": null
          }
-        ]
+        ],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "bg",
@@ -5786,7 +5927,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "stopped",
@@ -5824,7 +5968,10 @@
         "exitCode": 1,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "fresh",
@@ -5865,9 +6012,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -6262,7 +6413,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "nosession",
@@ -6303,7 +6457,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "sleeping",
@@ -6341,7 +6498,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "waking",
@@ -6382,7 +6542,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "idle-old",
@@ -6423,7 +6586,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "idle-new",
@@ -6464,7 +6630,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "shown",
@@ -6507,7 +6676,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "held",
@@ -6556,7 +6728,10 @@
           "state": "held",
           "note": null
          }
-        ]
+        ],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "bg",
@@ -6597,7 +6772,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "stopped",
@@ -6635,7 +6813,10 @@
         "exitCode": 1,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "fresh",
@@ -6676,9 +6857,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -7132,9 +7317,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -7333,9 +7522,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -7675,7 +7868,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "m2",
@@ -7716,9 +7912,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -8054,9 +8254,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -8490,7 +8694,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "u2",
@@ -8531,7 +8738,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "u1",
@@ -8572,7 +8782,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "u3",
@@ -8610,7 +8823,10 @@
         "exitCode": 0,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "u4",
@@ -8651,9 +8867,13 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [],
      "after": {
@@ -8902,7 +9122,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "u5",
@@ -8943,7 +9166,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "u2",
@@ -8984,7 +9210,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "u1",
@@ -9025,7 +9254,10 @@
         "exitCode": null,
         "cwd": "C:\\Users\\fixture",
         "fresh": false,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        },
        {
         "id": "u3",
@@ -9063,9 +9295,13 @@
         "exitCode": 0,
         "cwd": "C:\\Users\\fixture",
         "fresh": true,
-        "held": []
+        "held": [],
+        "modelPin": null,
+        "effortPin": null,
+        "modelPending": false
        }
-      ]
+      ],
+      "modelOption": true
      },
      "notify": [
       {

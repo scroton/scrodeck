@@ -374,6 +374,10 @@ const digest = s => ({ utf8Bytes: Buffer.byteLength(s, 'utf8'), fnv: fnv(s), ...
     tiles: [], accounts: [], settings: null, deckGroups: [], wins: new Map(), usage: null, triggers: null, held: null, asks: null, cloud: null, phone: null,
     quiet: new QR.QuietRestart(), update: null, dismissedUpdate: null,
     viewer: { show: f => ({ id: 'view' + String(f).length, name: path.win32.basename(String(f)) }) },
+    // collectMeta calls main.js followTiles (a tile whose process moved to another session follows it; 11-23).
+    // The C++ port keeps that in core/deck (tilefollow), not in core/session's meta, and no case here moves a
+    // process: a no-op, so the meta fixture is what collectMeta reports for tiles that did not move.
+    followTiles: () => false,
     isResumable: t => !!t._resumable, restoring: () => box._restoring, _restoring: false,
     maybeNotify: (t, status, turnMs) => notes.push({ id: t.id, status, turnMs }), saveState: () => {},
     cloudSpec: () => { throw new Error('cloud'); },
