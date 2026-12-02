@@ -326,6 +326,33 @@ int main(int argc, char** argv) {
     bool claude = false; for (size_t i = before; i < host.ptysS.spawned.size(); i++) if (host.ptysS.spawned[i].file.find("claude") != std::string::npos) claude = true;
     check("claude: no Claude process is started with the switch off", !claude && host.ptysS.spawned.size() == before, std::to_string(host.ptysS.spawned.size() - before)); }
 
+  // ---- the Special prompt form and the auditor rows (Prompts.swift, SpecialPrompt.swift, 2026-12-02): the calls the Swift tile
+  // menu, the form and the tile's held rows send reach the core's own dispatch, and a refusal comes back in the core's words
+  // (the form shows them). This deck has no account, so no Claude tile: the accepted path is the core deck scenarios' ("held",
+  // "auditors", "auditor urgent")
+  { auto errHas = [&](int rid, const char* words) { const Rec::F* f = win.reply(rid); return f && f->kind == DB_FRAME_ERR && f->name.find(words) != std::string::npos; };
+    auto said = [&](int rid) { const Rec::F* f = win.reply(rid); return f ? f->json + f->name : std::string("no reply"); };
+    db_conn_call(conn, 36, "holdAdd", json::array({ id, { { "kind", "recurring" }, { "text", "check the build" }, { "everyMin", 30 }, { "startMin", 540 }, { "endMin", 1020 } } }).dump().c_str());
+    check("special prompt: holdAdd from the form reaches the core (a shell tile is refused in its words)", errHas(36, "only a Claude session takes a special prompt"), said(36));
+    db_conn_call(conn, 37, "holdAdd", json::array({ "no-such-tile", { { "kind", "timed" }, { "text", "x" }, { "at", 4102444800000LL } } }).dump().c_str());
+    check("special prompt: holdAdd for a tile that is gone is refused", errHas(37, "no such session"), said(37));
+    db_conn_call(conn, 38, "holdRemove", "[\"nope\"]");
+    check("special prompt: holdRemove (the held row's x) reaches the core (nothing to forget: false)", win.result(38) == json(false), said(38));
+    db_conn_call(conn, 39, "triggersList", "[]");
+    check("special prompt: triggersList answers a list (the form's names come from meta.triggers)", win.result(39).is_array(), said(39));
+    db_conn_call(conn, 40, "makeAuditor", json::array({ id, "auditor 1" }).dump().c_str());
+    check("auditors: makeAuditor reaches the core (a shell tile is refused)", errHas(40, "can be an auditor"), said(40));
+    db_conn_call(conn, 41, "setAuditorChild", json::array({ id, "no-such-auditor" }).dump().c_str());
+    check("auditors: setAuditorChild reaches the core (a shell tile is refused)", errHas(41, "can be a child"), said(41));
+    db_conn_call(conn, 42, "unchildTile", json::array({ id }).dump().c_str());
+    check("auditors: unchildTile reaches the core (not a child)", errHas(42, "not a child"), said(42));
+    db_conn_call(conn, 43, "auditorSend", "[\"nope\"]");
+    check("auditors: auditorSend (the mail row's Send) reaches the core", errHas(43, "nothing waiting to send"), said(43));
+    db_conn_call(conn, 44, "auditorDrop", "[\"nope\"]");
+    check("auditors: auditorDrop (the mail row's x) reaches the core", errHas(44, "nothing waiting to drop"), said(44));
+    db_conn_call(conn, 45, "unmakeAuditor", json::array({ id }).dump().c_str());
+    check("auditors: unmakeAuditor reaches the core (not an auditor)", errHas(45, "not an auditor"), said(45)); }
+
   // ---- re-entrancy: a call made from inside a frame callback is answered after the callback returned
   { struct Re { DBConn* conn = nullptr; int depth = 0, maxDepth = 0, oks = 0; } re;
     DBSink s{ &re, [](void* ctx, const DBFrame* f) {

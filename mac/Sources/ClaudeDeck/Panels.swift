@@ -43,12 +43,14 @@ enum DeckPanels {
   static func make(_ kind: DeckPanelKind, context: DeckPanelContext) -> DeckPanel? {
     switch kind {
     case .palette: return PalettePanel(context: context)
+    case .specialPrompt:                                      // 30-tiles.js renderHoldForm, for the selected Claude session
+      guard let id = context.selected, let t = context.meta.tile(id), t.kind == "claude", !t.exited else { return nil }
+      return SpecialPromptPanel(context: context, tile: t)
     // NOT STARTED — each returns nil and the window says so in a note (mac/PARITY.md has the rows):
     //   .settings       50-settings.js: every section from `getSettings`, saved with `saveSettings` / `saveAccounts`
     //   .elsewhere      45-elsewhere.js: `externalSessions` -> rows -> `adoptSession`
     //   .past           47-past.js: `pastSessions` -> filter -> `adoptSession`
     //   .moveAll        60-move.js: `moveAll(from, to, continueIfUsage, onlyIds)`
-    //   .specialPrompt  30-tiles.js renderHoldForm: `holdAdd` / `holdRemove`, `triggersList`
     //   (.asks is not a panel: the ask pane is over the terminal area - AskPane.swift; showPanel(.asks) opens it)
     //   .cloud          48-cloud.js: WebPanel per cloud pane, one WKWebsiteDataStore per account
     default: return nil
@@ -110,6 +112,14 @@ final class PalettePanel: NSObject, DeckPanel, NSTextFieldDelegate, NSTableViewD
         row("This session", "Refresh") { conn.call("refreshTile", [id]) }
         // Pause / Resume (Pause.swift; 88-palette.js): one row per reason, "Pause session: PC restart"
         for p in Pause.items(t) { for s in p.sub { row("This session", "\(p.palette): \(s.palette)", p.hint) { conn.call(s.fn, s.args) { [weak c] in c?.callDone($0) } } } }
+        // the auditors (Prompts.swift; 88-palette.js): flat, one "Set as child of <auditor>" row per auditor
+        for a in Auditors.items(t, meta.tiles, flat: true) {
+          switch a.act {
+          case .call(let fn, let args): row("This session", a.label, a.hint) { conn.call(fn, args) { [weak c] in c?.callDone($0) } }
+          case .name(let tileId, let initial): row("This session", a.label, a.hint) { [weak c] in c?.askAuditorName(tileId, initial: initial) }
+          case .sub: break                                    // (flat: none)
+          }
+        }
       }
       row("This session", "Fill the window") { [weak c] in c?.sidebarPlace(id) }
       row("This session", "Open in a new window") { [weak c] in c?.owner?.openWindow(holding: id, at: nil) }

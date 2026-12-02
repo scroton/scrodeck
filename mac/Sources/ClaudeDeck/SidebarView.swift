@@ -27,6 +27,7 @@ protocol SidebarDelegate: AnyObject {
   func sidebarTool(_ name: String, from view: NSView)          // "palette" | "settings" | "elsewhere" | "past" | "collapse"
   func sidebarAsks(row: String?)                               // the asks tile: a row's session id, AskModel.recent, nil = the tile
   func sidebarAsksHover()                                      // the pointer rests on the asks tile: the ask pane may get ready
+  func sidebarCall(_ fn: String, _ args: [Any])                // a held row's x (holdRemove), an auditor file's Send / x
 }
 
 final class SidebarView: NSView {
@@ -100,10 +101,12 @@ final class SidebarView: NSView {
 }
 
 /// the tooltip owner for the paused tiles' rectangles (a separate object: TileListView is not the owner protocol's)
-final class PauseTipOwner: NSObject, NSViewToolTipOwner {
+/// the tiles' tooltips, by where the pointer is: a held row's part (30-tiles.js renderHeld's titles), else the pause mark's
+/// words (pauseTipOf). The rectangles never overlap (TileListView.relayout), so the point names one.
+final class TileTipOwner: NSObject, NSViewToolTipOwner {
   weak var list: TileListView?
   func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
-    list?.pauseTip(at: point) ?? ""
+    list?.tip(at: point) ?? ""
   }
 }
 
@@ -121,11 +124,17 @@ final class TileListView: NSView, NSDraggingSource, NSTextFieldDelegate {
   private var renameField: NSTextField?
   private var tracking: NSTrackingArea?
   private var mouseDownAt = CGPoint.zero, mouseDownId: String?
-  private let tipOwner = PauseTipOwner()
-  /// the pause tip of the tile at `p` (view coordinates), "" when it has none
-  func pauseTip(at p: CGPoint) -> String {
-    guard let hit = rects.first(where: { $0.rect.contains(p) }), let t = meta.tile(hit.id), !Pause.words(t).isEmpty else { return "" }
-    return Pause.tip(t)
+  private let tipOwner = TileTipOwner()
+  /// the tooltip at `p` (view coordinates): a held row's part, else the tile's pause words; "" when there is none
+  func tip(at p: CGPoint) -> String {
+    guard let hit = rects.first(where: { $0.rect.contains(p) }), let t = meta.tile(hit.id) else { return "" }
+    for g in heldLayout(t, hit.rect) where g.rect.contains(p) {
+      for (b, r) in g.buttons where r.contains(p) { return Self.buttonTip(b) }
+      if g.when.contains(p) { return g.row.whenTip }
+      if g.state.contains(p) { return g.row.stateTip }
+      return g.row.tip
+    }
+    return Pause.words(t).isEmpty ? "" : Pause.tip(t)
   }
   /// tile id -> its session's ask mark (49-asks.js paintAskMark on .t-ask); empty when Settings -> Asks hides them
   var askMarks: [String: AskModel.Mark] = [:] { didSet { if askMarks != oldValue { relayout() } } }
@@ -185,6 +194,7 @@ final class TileListView: NSView, NSDraggingSource, NSTextFieldDelegate {
       let m = messageAttr(t).boundingRect(with: CGSize(width: width - 2 * Theme.tilePadX - 2, height: 400), options: [.usesLineFragmentOrigin]).height
       h += 1 + min(ceil(m), ceil(Theme.subFont.pointSize * 1.3) * 3)
     }
+    h += heldHeight(t)                                                               // .t-held: one row per held prompt / auditor file
     if confirming == t.id { h += 26 }
     return h
   }
@@ -192,9 +202,17 @@ final class TileListView: NSView, NSDraggingSource, NSTextFieldDelegate {
     var y: CGFloat = 0; rects.removeAll(keepingCapacity: true)
     let w = bounds.width
     for t in meta.ordered { let h = height(t, width: w); rects.append((t.id, CGRect(x: 0, y: y, width: w, height: h))); y += h + Theme.tileGap }
-    // a paused tile says what its mark means when hovered (30-tiles.js pauseTipOf on .t-status)
+    // a paused tile says what its mark means when hovered (30-tiles.js pauseTipOf on .t-status); each part of a held row
+    // its own (renderHeld's titles). The pause rectangle stops above the held rows, so no two overlap.
     removeAllToolTips(); tipOwner.list = self
-    for (id, r) in rects where meta.tile(id).map({ !Pause.words($0).isEmpty }) ?? false { _ = addToolTip(r, owner: tipOwner, userData: nil) }
+    for (id, r) in rects {
+      guard let t = meta.tile(id) else { continue }
+      let geo = heldLayout(t, r)
+      if !Pause.words(t).isEmpty { _ = addToolTip(CGRect(x: r.minX, y: r.minY, width: r.width, height: (geo.first.map { $0.rect.minY } ?? r.maxY) - r.minY), owner: tipOwner, userData: nil) }
+      for g in geo {
+        for part in [g.when, g.text, g.state] + g.buttons.map({ $0.1 }) where part.width > 0 { _ = addToolTip(part, owner: tipOwner, userData: nil) }
+      }
+    }
     if frame.height != max(y, 1) { setFrameSize(NSSize(width: w, height: max(y, 1))) }
     needsDisplay = true
   }
@@ -267,6 +285,7 @@ final class TileListView: NSView, NSDraggingSource, NSTextFieldDelegate {
       m.draw(with: CGRect(x: inner.minX, y: y + 1, width: inner.width, height: mh), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
       y += 1 + mh
     }
+    drawHeld(t, r)                                             // .t-held: under the message
     if confirming == t.id {                                    // the confirm row: the danger button, Cancel, the question
       let row = confirmRects(r)
       Theme.danger.setFill(); row.yes.fill(); Theme.btn.setFill(); row.no.fill()
@@ -279,6 +298,85 @@ final class TileListView: NSView, NSDraggingSource, NSTextFieldDelegate {
     let y = r.maxY - Theme.tilePadY - 22
     return (CGRect(x: r.minX + Theme.tilePadX + 1, y: y, width: 52, height: 20), CGRect(x: r.minX + Theme.tilePadX + 57, y: y, width: 58, height: 20))
   }
+  // ---- the held rows (30-tiles.js renderHeld / auditorMailRow; style.css .t-held, .held-row): 13 px each, 1 px apart, a
+  // 1 px margin above, 2 px wider than the tile's content on each side; the block ends where the content ends (above the
+  // confirm row). Laid out the same way for drawing, the mouse and the tooltips.
+  private static let heldFont = NSFont.systemFont(ofSize: 10), heldXFont = NSFont.systemFont(ofSize: 12)
+  private static let heldBlue = Theme.rgb(0x9ecbff), heldText = Theme.rgb(0xc9c9c9)
+  private struct HeldGeom { let row: Held.Row; let rect, when, text, state: CGRect; let buttons: [(Held.Button, CGRect)] }
+  private func heldHeight(_ t: Tile) -> CGFloat { let n = t.held.count + t.auditorMail.count; return n == 0 ? 0 : 1 + CGFloat(n) * 13 + CGFloat(n - 1) }
+  private static func buttonWord(_ b: Held.Button) -> String { if case .send = b { return "Send" }; return "\u{00D7}" }
+  private static func buttonFont(_ b: Held.Button) -> NSFont { if case .send = b { return heldFont }; return heldXFont }
+  private static func buttonTip(_ b: Held.Button) -> String {
+    switch b {
+    case .remove: return "forget this prompt"
+    case .send: return "type it into this session now, or when its turn ends"
+    case .drop: return "do not send it (the file goes to the inbox's refused folder)"
+    }
+  }
+  private func heldLayout(_ t: Tile, _ r: CGRect) -> [HeldGeom] {
+    let rows = Held.rows(t)
+    guard !rows.isEmpty else { return [] }
+    let inner = r.insetBy(dx: Theme.tilePadX + 1, dy: Theme.tilePadY + 1)
+    let bottom = inner.maxY - (confirming == t.id ? 26 : 0)
+    var y = bottom - (CGFloat(rows.count) * 13 + CGFloat(rows.count - 1))
+    func width(_ s: String, _ f: NSFont) -> CGFloat { ceil(NSAttributedString(string: s, attributes: [.font: f]).size().width) }
+    var out: [HeldGeom] = []
+    for row in rows {
+      let rect = CGRect(x: inner.minX - 2, y: y, width: inner.width + 4, height: 13)
+      var right = rect.maxX - 2
+      var buttons: [(Held.Button, CGRect)] = []
+      for b in row.buttons.reversed() {                       // from the edge inwards: x, then Send
+        let w = width(Self.buttonWord(b), Self.buttonFont(b)) + 4
+        buttons.insert((b, CGRect(x: right - w, y: y, width: w, height: 13)), at: 0); right -= w + 4
+      }
+      let sw = width(row.state, Self.heldFont)
+      let state = CGRect(x: right - sw, y: y, width: sw, height: 13); right = state.minX - 4
+      let left = rect.minX + 2
+      let ww = min(width(row.when, Self.heldFont), rect.width * 0.46)
+      let when = CGRect(x: left, y: y, width: ww, height: 13)
+      let text = CGRect(x: when.maxX + 4, y: y, width: max(0, right - when.maxX - 4), height: 13)
+      out.append(HeldGeom(row: row, rect: rect, when: when, text: text, state: state, buttons: buttons))
+      y += 14
+    }
+    return out
+  }
+  private func drawHeld(_ t: Tile, _ r: CGRect) {
+    let p = NSMutableParagraphStyle(); p.lineBreakMode = .byTruncatingTail
+    func put(_ s: String, _ c: NSColor, _ rect: CGRect, _ f: NSFont) {
+      guard rect.width > 0 else { return }
+      NSAttributedString(string: s, attributes: [.font: f, .foregroundColor: c, .paragraphStyle: p])
+        .draw(with: CGRect(x: rect.minX, y: rect.minY + (13 - ceil(f.ascender - f.descender)) / 2, width: rect.width, height: 13), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+    }
+    for g in heldLayout(t, r) {
+      Theme.box.setFill(); g.rect.fill()
+      put(g.row.when, Self.heldBlue, g.when, Self.heldFont)
+      put(g.row.text, Self.heldText, g.text, Self.heldFont)
+      let tone: NSColor
+      switch g.row.tone { case .due: tone = Theme.attention; case .sent: tone = Theme.green; case .failed: tone = Theme.danger; case .plain: tone = Theme.fgFaint }
+      put(g.row.state, tone, g.state, Self.heldFont)
+      for (b, br) in g.buttons {
+        var ink = Theme.fgFaint
+        if case .send = b { ink = TileListView.heldBlue }
+        put(TileListView.buttonWord(b), ink, br.insetBy(dx: 2, dy: 0), TileListView.buttonFont(b))
+      }
+    }
+  }
+  /// a press on a held row's button: true = taken (the tile is not selected by it, as the row's buttons stop the click)
+  private func pressHeld(_ t: Tile, _ r: CGRect, at p: CGPoint) -> Bool {
+    for g in heldLayout(t, r) {
+      for (b, br) in g.buttons where br.insetBy(dx: -1, dy: -1).contains(p) {
+        switch b {
+        case .remove(let id): delegate?.sidebarCall("holdRemove", [id])
+        case .send(let id): delegate?.sidebarCall("auditorSend", [id])
+        case .drop(let id): delegate?.sidebarCall("auditorDrop", [id])
+        }
+        return true
+      }
+    }
+    return false
+  }
+
   private func effortColor(_ t: Tile) -> NSColor {            // .tile.effort-* .t-effort
     if t.ultracode { return Theme.rgb(0xd8b4fe) }
     switch t.effort { case "low": return Theme.rgb(0x7a7a7a); case "medium": return Theme.rgb(0xa8a8a8); case "high": return Theme.rgb(0xd8d4cc); default: return .white }
@@ -300,6 +398,7 @@ final class TileListView: NSView, NSDraggingSource, NSTextFieldDelegate {
   override func mouseDown(with event: NSEvent) {
     let p = convert(event.locationInWindow, from: nil)
     guard let hit = tile(at: p) else { return }
+    if let t = meta.tile(hit.id), pressHeld(t, hit.rect, at: p) { return }
     if confirming == hit.id {
       let row = confirmRects(hit.rect)
       if row.yes.contains(p) { confirming = nil; delegate?.sidebarClose(hit.id); relayout(); return }

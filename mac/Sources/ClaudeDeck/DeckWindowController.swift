@@ -147,6 +147,7 @@ final class DeckWindowController: NSObject, NSWindowDelegate, DeckConnectionDele
   private func apply(meta m: JSONObject) {
     let change = meta.apply(m)
     for id in change.removed { panes[id] = nil; attached.remove(id); lastSize[id] = nil; if zoomed == id { zoomed = nil } }
+    if let sp = panel as? SpecialPromptPanel, meta.tile(sp.tileId).map({ $0.exited }) ?? true { closePanel() }   // its session went
     layout.prune(live: meta.tiles.map { $0.id })
     let g = meta.grid
     if g != layout.grid { layout.regrid(rows: g.rows, cols: g.cols) }
@@ -350,21 +351,38 @@ final class DeckWindowController: NSObject, NSWindowDelegate, DeckConnectionDele
     }
     add("Rename", #selector(menuRename(_:)))
     add(t.pinned ? "Unpin" : "Pin", #selector(menuPin(_:)))
+    // the Special prompt (35-groups.js; no longer a button on the strip, 2026-11-23): the form (SpecialPrompt.swift)
+    if t.kind == "claude" && !t.exited { add("Special prompt\u{2026}", #selector(menuSpecial(_:))) }
     // Prompts (35-groups.js): Pause / Pause until restart / Resume, each a submenu of the four reasons (Pause.swift;
-    // lib/pause.js). The tick on a Resume row = what the tile was paused for. The auditor rows are not in the Mac
-    // shell yet (mac/PARITY.md).
-    let pauses = Pause.items(t)
-    if !pauses.isEmpty {
+    // lib/pause.js; the tick on a Resume row = what the tile was paused for), then the auditors and their children
+    // (Prompts.swift; "Set as child of…" a submenu of the auditors, the tick = its auditor now)
+    let pauses = Pause.items(t), auds = Auditors.items(t, meta.tiles, flat: false)
+    if !pauses.isEmpty || !auds.isEmpty {
       let prompts = NSMenu(title: "Prompts"); prompts.autoenablesItems = false
+      func callItem(_ title: String, _ fn: String, _ args: [Any], checked: Bool = false, tip: String = "") -> NSMenuItem {
+        let i = NSMenuItem(title: title, action: #selector(menuCall(_:)), keyEquivalent: ""); i.target = self
+        i.representedObject = CallMenuAction(fn, args); i.state = checked ? .on : .off; if !tip.isEmpty { i.toolTip = tip }
+        return i
+      }
       for p in pauses {
         let sm = NSMenu(title: p.label); sm.autoenablesItems = false
-        for s in p.sub {
-          let i = NSMenuItem(title: s.label, action: #selector(menuCall(_:)), keyEquivalent: ""); i.target = self
-          i.representedObject = CallMenuAction(s.fn, s.args); i.state = s.checked ? .on : .off; i.toolTip = p.hint
-          sm.addItem(i)
-        }
+        for s in p.sub { sm.addItem(callItem(s.label, s.fn, s.args, checked: s.checked, tip: p.hint)) }
         let row = NSMenuItem(title: p.label, action: nil, keyEquivalent: ""); row.submenu = sm; row.toolTip = p.hint
         prompts.addItem(row)
+      }
+      for a in auds {
+        switch a.act {
+        case .call(let fn, let args): prompts.addItem(callItem(a.label, fn, args, tip: a.hint))
+        case .name(let tileId, let initial):
+          let i = NSMenuItem(title: a.label, action: #selector(menuAuditorName(_:)), keyEquivalent: ""); i.target = self
+          i.representedObject = NameMenuAction(tileId, initial); i.toolTip = a.hint
+          prompts.addItem(i)
+        case .sub(let subs):
+          let sm = NSMenu(title: a.label); sm.autoenablesItems = false
+          for s in subs { sm.addItem(callItem(s.label, s.fn, s.args, checked: s.checked, tip: a.hint)) }
+          let row = NSMenuItem(title: a.label, action: nil, keyEquivalent: ""); row.submenu = sm; row.toolTip = a.hint
+          prompts.addItem(row)
+        }
       }
       let top = NSMenuItem(title: "Prompts", action: nil, keyEquivalent: ""); top.submenu = prompts
       m.addItem(top)
@@ -392,6 +410,30 @@ final class DeckWindowController: NSObject, NSWindowDelegate, DeckConnectionDele
     conn.call(a.fn, a.args) { [weak self] in self?.report($0) }
   }
   @objc private func menuRename(_ s: Any?) { beginRename(id(s)) }
+  @objc private func menuSpecial(_ s: Any?) { openSpecialPrompt(id(s)) }
+  @objc private func menuAuditorName(_ s: Any?) {
+    guard let a = (s as? NSMenuItem)?.representedObject as? NameMenuAction else { return }
+    askAuditorName(a.tileId, initial: a.initial)
+  }
+  /// the Special prompt form for one session (35-groups.js: activate it, then the form)
+  func openSpecialPrompt(_ id: String) { activate(id); showPanel(.specialPrompt) }
+  /// Make auditor… / Rename auditor… (30-tiles.js promptInline 'auditor name'): the name in a sheet, `initial` selected;
+  /// an empty name does nothing; the deck's `makeAuditor` does the rest (a rename too)
+  func askAuditorName(_ tileId: String, initial: String) {
+    let alert = NSAlert()
+    alert.messageText = "Auditor name"
+    alert.informativeText = meta.tile(tileId)?.auditor != nil ? "Its children are renamed with it." : "The deck types the AUDITOR prompt into this session."
+    alert.addButton(withTitle: "OK"); alert.addButton(withTitle: "Cancel")
+    let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24)); field.stringValue = initial
+    alert.accessoryView = field
+    alert.window.initialFirstResponder = field
+    alert.beginSheetModal(for: window) { [weak self] r in
+      guard r == .alertFirstButtonReturn, let self = self else { return }
+      let v = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+      if !v.isEmpty { self.conn.call("makeAuditor", [tileId, v]) { [weak self] in self?.report($0) } }
+    }
+    field.selectText(nil)
+  }
   @objc private func menuPin(_ s: Any?) { let i = id(s); conn.call("pin", [i, !(meta.tile(i)?.pinned ?? false)]) { [weak self] in self?.report($0) } }
   @objc private func menuFill(_ s: Any?) { place(id(s), cells: Array(1...(layout.grid.rows * layout.grid.cols))) }
   @objc private func menuUnplace(_ s: Any?) { layout.unplace(id(s)); sendLayout() }
@@ -400,6 +442,7 @@ final class DeckWindowController: NSObject, NSWindowDelegate, DeckConnectionDele
   @objc private func menuRefresh(_ s: Any?) { conn.call("refreshTile", [id(s)]) { [weak self] in self?.report($0) } }
   @objc private func menuClose(_ s: Any?) { sidebar.list.askClose(id(s)) }
   func sidebarClose(_ id: String) { conn.call("closeTile", [id]) { [weak self] in self?.report($0) } }
+  func sidebarCall(_ fn: String, _ args: [Any]) { conn.call(fn, args) { [weak self] in self?.report($0) } }   // the held rows' x / Send
   func sidebarRename(_ id: String, to title: String) { conn.call("renameTile", [id, title]) { [weak self] in self?.report($0) } }
   func sidebarReorderPinned(_ ids: [String]) { conn.call("reorder", [ids]) { [weak self] in self?.report($0) } }
   func sidebarDraggedOut(_ id: String, at screenPoint: NSPoint) { if conn.isLocal { owner?.openWindow(holding: id, at: screenPoint) } }
@@ -476,11 +519,18 @@ final class DeckWindowController: NSObject, NSWindowDelegate, DeckConnectionDele
   }
 }
 
-/// a tile menu entry that makes one deck call by name (Pause / Resume: Pause.swift)
+/// a tile menu entry that makes one deck call by name (Pause / Resume: Pause.swift; the auditors: Prompts.swift)
 private final class CallMenuAction: NSObject {
   let fn: String
   let args: [Any]
   init(_ fn: String, _ args: [Any]) { self.fn = fn; self.args = args }
+}
+
+/// a tile menu entry that asks for an auditor's name first (Make auditor… / Rename auditor…: Prompts.swift)
+private final class NameMenuAction: NSObject {
+  let tileId: String
+  let initial: String
+  init(_ tileId: String, _ initial: String) { self.tileId = tileId; self.initial = initial }
 }
 
 /// a tile menu entry that runs a closure (the ask pane's)

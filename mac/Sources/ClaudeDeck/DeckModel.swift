@@ -43,6 +43,10 @@ struct Tile {
   var state = "", stateFrom = "", stateNeedsYou = false
   // Pause / Resume (core/deck/pause.hpp view: { state, untilRestart, want, by, kind }; null = none): Pause.swift reads it
   var pause: JSONObject?
+  // Auditors (core/deck/auditors.hpp view; null = none): `auditor` { string, children }, `child` { parent, n, auditorName },
+  // `auditorMail` its auditor's files [{ id, name, from, firstLine, state, sentAt }] (Prompts.swift reads them)
+  var auditor: JSONObject?, child: JSONObject?
+  var auditorMail: [JSONObject] = []
   var raw: JSONObject = [:]
 
   init(_ o: JSONObject) {
@@ -56,6 +60,8 @@ struct Tile {
     driver = o.str("driver"); held = o.arr("held").compactMap { $0 as? JSONObject }
     let st = o.obj("state"); state = st.str("text"); stateFrom = st.str("from"); stateNeedsYou = st.bool("needsYou")
     pause = o["pause"] as? JSONObject              // NSNull (no pause) is nil
+    auditor = o["auditor"] as? JSONObject; child = o["child"] as? JSONObject
+    auditorMail = o.arr("auditorMail").compactMap { $0 as? JSONObject }
     let m = o.obj("mirror")
     if let c = m.int("cols"), let r = m.int("rows"), c > 0, r > 0 { mirror = (c, r) }
   }
@@ -76,6 +82,7 @@ struct DeckMeta {
   var groups: [String] = []
   var restart: JSONObject = [:]
   var asks: [JSONObject] = []
+  var triggers: [JSONObject] = []           // meta.triggers [{ name, value, at, by }]: the Special prompt form lists their names
   var now: Double = 0                       // meta.now: the deck's clock (ages are measured against it, not this machine's)
   var raw: JSONObject = [:]
 
@@ -90,6 +97,7 @@ struct DeckMeta {
     settings = meta.obj("settings"); usage = meta.obj("usage"); restart = meta.obj("restart")
     groups = meta.arr("groups").compactMap { $0 as? String }
     asks = meta.arr("asks").compactMap { $0 as? JSONObject }
+    triggers = meta.arr("triggers").compactMap { $0 as? JSONObject }
     now = meta.double("now") ?? Date().timeIntervalSince1970 * 1000
     let after = Set(tiles.map { $0.id })
     return (tiles.map { $0.id }.filter { !before.contains($0) }, before.filter { !after.contains($0) })
