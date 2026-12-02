@@ -1459,10 +1459,10 @@ void D::call(Client& c, const json& rid, const std::string& fn, const json& args
   } else if (fn == "restartTile") { restartTile(idArg(0)); reply(c, rid, nullptr);
   } else if (fn == "bringHere") { bringHere(idArg(0), [later](bool ok) { later(ok); });
   } else if (fn == "refreshTile") { refreshTile(idArg(0), arg(1), [later] { later(nullptr); });
-  } else if (fn == "pauseTile") { std::string why; if (pauseTile(idArg(0), js::truthy(js::get(arg(1), "untilRestart")), why)) reply(c, rid, true); else fail(c, rid, why);
-  } else if (fn == "resumeTile") { std::string why; if (resumeTile(idArg(0), why)) reply(c, rid, true); else fail(c, rid, why);
-  } else if (fn == "pauseAll") { reply(c, rid, pauseAll(js::truthy(js::get(arg(0), "untilRestart"))));
-  } else if (fn == "resumeAll") { reply(c, rid, resumeAll());
+  } else if (fn == "pauseTile") { std::string why; if (pauseTile(idArg(0), js::truthy(js::get(arg(1), "untilRestart")), why, js::str(js::get(arg(1), "kind")))) reply(c, rid, true); else fail(c, rid, why);
+  } else if (fn == "resumeTile") { std::string why; if (resumeTile(idArg(0), why, js::str(js::get(arg(1), "kind")))) reply(c, rid, true); else fail(c, rid, why);
+  } else if (fn == "pauseAll") { reply(c, rid, pauseAll(js::truthy(js::get(arg(0), "untilRestart")), js::str(js::get(arg(0), "kind"))));
+  } else if (fn == "resumeAll") { reply(c, rid, resumeAll(js::str(js::get(arg(0), "kind")), js::truthy(js::get(arg(0), "all"))));
   } else if (fn == "makeAuditor") { std::string why; const json r = makeAuditor(idArg(0), arg(1), why); if (why.empty()) reply(c, rid, r); else fail(c, rid, why);
   } else if (fn == "unmakeAuditor") { std::string why; if (unmakeAuditor(idArg(0), why)) reply(c, rid, true); else fail(c, rid, why);
   } else if (fn == "setAuditorChild") { std::string why; const json r = setAuditorChild(idArg(0), idArg(1), why); if (why.empty()) reply(c, rid, r); else fail(c, rid, why);

@@ -458,12 +458,26 @@ function pauseWords(t) {
   const p = t && !t.exited ? t.pause : null;
   if (!p) return '';
   if (p.state === 'resuming') return 'resuming';
+  if (p.by === 'resume') return 'resume queued';   // Resume picked on a tile that was not paused (lib/pause.js)
   return `${PAUSE_GLYPH} ${p.want ? `${p.state}, resume queued` : p.untilRestart ? `${p.state} until restart` : p.state}`;
 }
+// the four reasons for a pause (lib/pause.js KINDS; 2026-12-01): the menus' words for each
+//   label: the Pause submenu's row; resume: the Resume submenu's; why: the palette's ("Pause session: PC restart");
+//   after: the palette's Resume rows ("Resume session: after a PC restart"); for: the tooltip's
+const PAUSE_KINDS = [
+  { kind: 'deck', label: 'Deck restart', resume: 'After a deck restart', why: 'deck restart', after: 'after a deck restart', for: 'a deck restart' },
+  { kind: 'pc', label: 'PC restart', resume: 'After a PC restart', why: 'PC restart', after: 'after a PC restart', for: 'a PC restart' },
+  { kind: 'account', label: 'Account switch', resume: 'After an account switch', why: 'account switch', after: 'after an account switch', for: 'an account switch' },
+  { kind: 'wifi', label: 'Wi-Fi drop', resume: 'After a Wi-Fi drop', why: 'Wi-Fi drop', after: 'after a Wi-Fi drop', for: 'a Wi-Fi drop' },
+];
+const PAUSE_RESTARTS = PAUSE_KINDS.filter(k => k.kind === 'deck' || k.kind === 'pc');   // "until restart" makes sense for these
+const pauseKindOf = k => PAUSE_KINDS.find(x => x.kind === k) || PAUSE_KINDS[0];
 function pauseTipOf(t) {
   const p = t.pause;
   if (!p || p.state === 'resuming') return 'the deck typed RESUME; plain again once that turn ends';
-  return `${p.by === 'prompt' ? 'a PAUSE prompt was sent to this session' : 'paused by the deck'}; the mark goes with the next prompt it gets (RESUME or any other)`;
+  const why = pauseKindOf(p.kind).for;
+  if (p.by === 'resume') return `Resume picked (not paused): the RESUME for ${why} goes when its turn ends`;
+  return `${p.by === 'prompt' ? 'a PAUSE prompt was sent to this session' : `paused by the deck for ${why}`}; the mark goes with the next prompt it gets (RESUME or any other)`;
 }
 // One file from the auditor, on its child's tile: "from auditor 1, 15:02", its first line, and its state; one waiting
 // for Send (settings auditorAutoSend off) has Send and a drop cross
@@ -517,15 +531,25 @@ function auditorItems(t, ev, flat) {
   for (const m of (t.auditorMail || [])) if (m.state === 'hold') items.push({ label: `Send ${m.name} from ${m.from}`, hint: m.firstLine || '', run: () => say(deck.auditorSend(m.id)) });
   return items;
 }
-// Pause / Resume / Pause until restart for one tile: the tile menu and the palette (88-palette.js) list the same
+// Pause / Resume / Pause until restart for one tile: the tile menu and the palette (88-palette.js) list the same.
+// Each is a submenu of the reasons (lib/pause.js PAUSE_PROMPTS; 2026-12-01): { label, palette, hint, sub: [{ label,
+// palette, run, checked }] } - the tile menu shows `sub`, the palette one row per reason ("<palette>: <its palette>").
+// Resume is there for a tile that is not paused too (the user, the same day); Pause until restart only for the two restarts.
 function pauseItems(t) {
   const items = [];
   if (!t || t.kind !== 'claude' || t.exited) return items;
   const p = t.pause;
-  if (p && (p.state === 'pausing' || p.state === 'paused') && !p.want) items.push({ label: 'Resume', hint: 'when its turn ends', run: () => deck.resumeTile(t.id) });
   if (t.status !== 'asleep' && t.status !== 'off' && (!p || p.state === 'resuming')) {
-    items.push({ label: 'Pause', hint: 'Esc, then the PAUSE prompt', run: () => deck.pauseTile(t.id, {}) });
-    items.push({ label: 'Pause until restart', hint: 'resumed by itself at the next deck start', run: () => deck.pauseTile(t.id, { untilRestart: true }) });
+    items.push({ label: 'Pause', palette: 'Pause session', hint: 'Esc, then the PAUSE prompt',
+      sub: PAUSE_KINDS.map(k => ({ label: k.label, palette: k.why, run: () => deck.pauseTile(t.id, { kind: k.kind }) })) });
+    items.push({ label: 'Pause until restart', palette: 'Pause session until restart', hint: 'resumed by itself at the next deck start',
+      sub: PAUSE_RESTARTS.map(k => ({ label: k.label, palette: k.why, run: () => deck.pauseTile(t.id, { untilRestart: true, kind: k.kind }) })) });
+  }
+  // Resume: paused or not (a queued or typed one is already on its way); the tick = what it was paused for
+  const paused = !!(p && (p.state === 'pausing' || p.state === 'paused') && p.by !== 'resume');
+  if (!(p && (p.state === 'resuming' || p.want))) {
+    items.push({ label: 'Resume', palette: 'Resume session', hint: paused ? 'when its turn ends' : 'not paused: the RESUME prompt when its turn ends',
+      sub: PAUSE_KINDS.map(k => ({ label: k.resume, palette: k.after, checked: paused && pauseKindOf(p.kind).kind === k.kind, run: () => deck.resumeTile(t.id, { kind: k.kind }) })) });
   }
   return items;
 }

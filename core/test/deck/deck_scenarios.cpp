@@ -1182,7 +1182,6 @@ void testPause() {
   r.record(T_DIR, p->pid(), sid, "busy"); r.advance(2000);
   const std::string file = P("C:\\state\\pause\\") + sid + ".md";
   const size_t w0 = p->writes.size();
-  check("pause: refused for a tile the deck did not pause (Resume)", r.call(w, "resumeTile", { id })["error"] == "the deck did not pause this session");
   check("pause: taken", r.res(w, "pauseTile", { id, json::object() }) == true && r.tile(id)["pause"]["state"] == "pausing");
   check("pause: Esc first, at once (the turn is interrupted)", p->writes.size() == w0 + 1 && p->writes[w0] == "\x1b");
   r.advance(1000);
@@ -1243,6 +1242,64 @@ void testPause() {
   b.deck->shutdown();
 }
 
+// ---- the four reasons (2026-12-01: "different versions of the pause prompt ... deck restart, restart pc, switch account,
+// wifi") and Resume on a tile that is not paused ("allow the resume to be picked even if they haven't been paused")
+static void testPauseKinds() {
+  Rig r; r.opt.allowClaude = true; r.clock.offset = -5 * 3600000.0;
+  const ClientId w = r.boot();
+  const std::string id = r.claude(w); fake::Pty* p = r.ptys.last(); const std::string sid = str(r.tile(id)["sessionId"]);
+  r.transcript(T_DIR, sid, "Long job", "x"); r.record(T_DIR, p->pid(), sid, "idle"); r.advance(2000);
+  const std::string file = P("C:\\state\\pause\\") + sid + ".md";
+  check("pause kinds: Pause for a Wi-Fi drop: taken, the tile shows its reason", r.res(w, "pauseTile", json::array({ id, { { "kind", "wifi" } } })) == true && r.tile(id)["pause"]["kind"] == "wifi", r.tile(id)["pause"].dump());
+  r.advance(1000);
+  check("pause kinds: the Wi-Fi PAUSE typed after Esc, naming the pause file", p->typed().find("\x1b[200~PAUSE: the network is about to drop (Wi-Fi). This computer and " DECK_EDITION_THE " stay up") != std::string::npos
+    && p->typed().find("Write " + file + ":") != std::string::npos, p->typed().substr(0, 140));
+  check("pause kinds: saved with its reason", r.tilesFile()["tiles"][0]["pause"]["kind"] == "wifi", r.tilesFile()["tiles"][0]["pause"].dump());
+  r.record(T_DIR, p->pid(), sid, "busy"); r.advance(2000); answer(r, sid, "PAUSED t-1 - " + file); r.record(T_DIR, p->pid(), sid, "idle"); r.advance(4000);
+  check("pause kinds: paused", r.tile(id)["pause"]["state"] == "paused");
+  size_t n0 = p->typed().size();
+  check("pause kinds: Resume with no reason: taken", r.res(w, "resumeTile", json::array({ id })) == true);
+  r.advance(4000);
+  check("pause kinds: ...the Wi-Fi RESUME, naming the same file", p->typed().substr(n0).find("\x1b[200~RESUME: the network is back. Read " + file + ".") != std::string::npos, p->typed().substr(n0).substr(0, 120));
+  r.record(T_DIR, p->pid(), sid, "busy"); r.advance(2000); answer(r, sid, "RESUMED t-1"); r.record(T_DIR, p->pid(), sid, "idle"); r.advance(4000);
+  check("pause kinds: its turn ended: plain", r.tile(id)["pause"].is_null(), r.tile(id)["pause"].dump());
+
+  // not paused: Resume is taken, queued, typed at the idle turn without an Esc, the PC restart's RESUME
+  r.record(T_DIR, p->pid(), sid, "busy"); r.advance(2000);
+  n0 = p->typed().size(); const size_t w0 = p->writes.size();
+  check("pause kinds: Resume on a tile that is not paused: taken, queued with its reason", r.res(w, "resumeTile", json::array({ id, { { "kind", "pc" } } })) == true
+    && r.tile(id)["pause"]["by"] == "resume" && r.tile(id)["pause"]["kind"] == "pc" && r.tile(id)["pause"]["want"] == true, r.tile(id)["pause"].dump());
+  check("pause kinds: ...kept in tiles.json until it goes", r.tilesFile()["tiles"][0]["pause"]["by"] == "resume" && r.tilesFile()["tiles"][0]["pause"]["kind"] == "pc", r.tilesFile()["tiles"][0].dump());
+  r.advance(6000);
+  check("pause kinds: ...never into the running turn", p->writes.size() == w0);
+  r.record(T_DIR, p->pid(), sid, "idle"); r.advance(4000);
+  const std::string t2 = p->typed().substr(n0);
+  check("pause kinds: ...idle: the PC restart's RESUME, with the deck's start, and its no-file branch", t2.compare(0, 6, "\x1b[200~") == 0
+    && t2.find("RESUME: this computer restarted, and " DECK_EDITION_THE " started again at 2027-01-15 03:00:") != std::string::npos && t2.find("Read " + file + ".") != std::string::npos
+    && t2.find("If that file does not exist, no PAUSE came first") != std::string::npos && r.tile(id)["pause"]["state"] == "resuming", t2.substr(0, 160));
+  check("pause kinds: ...a second Resume while it goes in: refused", r.call(w, "resumeTile", json::array({ id }))["error"] == "a RESUME is going in already");
+  r.record(T_DIR, p->pid(), sid, "busy"); r.advance(2000); answer(r, sid, "RESUMED t-1 (not paused)"); r.record(T_DIR, p->pid(), sid, "idle"); r.advance(4000);
+  check("pause kinds: ...its turn ended: plain", r.tile(id)["pause"].is_null(), r.tile(id)["pause"].dump());
+
+  // Resume every session (account switch): paused or not, each with that reason
+  const std::string id2 = r.claude(w); fake::Pty* p2 = r.ptys.last(); const std::string sid2 = str(r.tile(id2)["sessionId"]);
+  r.transcript(T_DIR, sid2, "Other job", "y"); r.record(T_DIR, p2->pid(), sid2, "idle"); r.advance(2000);
+  r.res(w, "pauseTile", json::array({ id2, json::object() })); r.advance(1000);
+  r.record(T_DIR, p2->pid(), sid2, "busy"); r.advance(2000); answer(r, sid2, "PAUSED t-2 - f"); r.record(T_DIR, p2->pid(), sid2, "idle"); r.advance(4000);
+  check("pause kinds: the second tile paused for a deck restart (no reason given)", r.tile(id2)["pause"]["state"] == "paused" && !r.tile(id2)["pause"].contains("kind"), r.tile(id2)["pause"].dump());
+  const size_t a0 = p->typed().size(), b0 = p2->typed().size();
+  check("pause kinds: Resume every session, account switch: both", r.res(w, "resumeAll", json::array({ { { "kind", "account" }, { "all", true } } })) == 2);
+  r.advance(4000);
+  const std::string moved = "\x1b[200~RESUME: " DECK_EDITION_THE " moved this session to another Claude account.";
+  check("pause kinds: ...each typed the account switch's RESUME", p->typed().substr(a0).find(moved) != std::string::npos && p2->typed().substr(b0).find(moved) != std::string::npos, p2->typed().substr(b0).substr(0, 120));
+  check("pause kinds: Resume every paused session: none left to resume", r.res(w, "resumeAll", json::array({ json::object() })) == 0);
+  const std::string t8 = id.substr(0, 8);
+  check("log: the reason on the pause and the resume lines; a Resume on a tile not paused says so",
+    r.log.count("[pause] " + t8 + " (wifi): PAUSE sent (" + file + ")") == 1 && r.log.count("[pause] resuming " + t8 + " (wifi)") == 1
+    && r.log.count("[pause] " + t8 + ": Resume asked (not paused) (pc) (sent once the session is idle)") == 1 && r.log.count("[pause] resuming " + t8 + " (pc)") == 1, r.log.all());
+  r.deck->shutdown();
+}
+
 // ---- a /clear after Pause: the tile follows the new session id and the pause ENDS - the deck's own Pause and Pause until
 // restart alike (2026-11-24: "A pause from the deck's own Pause button isn't cleared by a /clear - can we fix this").
 // No RESUME goes, then or at the next start; the pause file stays as the session wrote it.
@@ -1264,7 +1321,6 @@ static void testPauseClear() {
   r.record(T_DIR, p->pid(), sid2, "idle"); r.advance(4000);
   check("pause + clear: the tile followed the /clear and the pause is gone (tile and tiles.json)", r.tile(id)["sessionId"] == sid2 && r.tile(id)["pause"].is_null()
     && !r.tilesFile()["tiles"][0].contains("pause"), r.tile(id).dump());
-  check("pause + clear: Resume is refused now (nothing to resume)", r.call(w, "resumeTile", { id })["error"] == "the deck did not pause this session");
   r.advance(10000);
   check("pause + clear: no RESUME typed", p->typed().substr(n0).find("RESUME:") == std::string::npos, p->typed().substr(n0).substr(0, 160));
   check("pause + clear: the pause file is still there, untouched", r.files.has(file) && r.files.get(file) == "task: the export; next step: the header row\n");
@@ -1995,7 +2051,7 @@ void testScenarios(const std::string& fx, const std::string&) {
   if (!want("deck")) return;
   scenario("one window", testOneWindow); scenario("restart", testRestart); scenario("claude", [&] { testClaude(fx); });
   scenario("state line meta", testStateLineMeta); scenario("respawn size", testRespawnSize); scenario("quiet and sleep", testQuietAndSleep); scenario("clients", testClients); scenario("sessions", testSessions); scenario("presence", testPresence); scenario("labels", testLabelFallback);
-  scenario("real runs", [&] { testRealRuns(fx); }); scenario("restore refresh", testRestoreRefresh); scenario("pause", testPause); scenario("pause + clear", testPauseClear); scenario("pause mark", testPauseMark); scenario("pause resume setting", testPauseResumeSetting); scenario("follow", testFollow);
+  scenario("real runs", [&] { testRealRuns(fx); }); scenario("restore refresh", testRestoreRefresh); scenario("pause", testPause); scenario("pause + clear", testPauseClear); scenario("pause kinds", testPauseKinds); scenario("pause mark", testPauseMark); scenario("pause resume setting", testPauseResumeSetting); scenario("follow", testFollow);
   scenario("auditors (pure)", testAuditorsPure); scenario("auditors", testAuditors); scenario("auditor leaves", testAuditorLeaves); scenario("auditor urgent", testAuditorUrgent);
   scenario("answerer", testAnswerer); scenario("tile model", testTileModel); scenario("diverged move", testDivergedMove); scenario("fullscreen tui", testFullscreenTui);
 }

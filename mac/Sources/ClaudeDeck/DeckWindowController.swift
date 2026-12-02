@@ -350,6 +350,25 @@ final class DeckWindowController: NSObject, NSWindowDelegate, DeckConnectionDele
     }
     add("Rename", #selector(menuRename(_:)))
     add(t.pinned ? "Unpin" : "Pin", #selector(menuPin(_:)))
+    // Prompts (35-groups.js): Pause / Pause until restart / Resume, each a submenu of the four reasons (Pause.swift;
+    // lib/pause.js). The tick on a Resume row = what the tile was paused for. The auditor rows are not in the Mac
+    // shell yet (mac/PARITY.md).
+    let pauses = Pause.items(t)
+    if !pauses.isEmpty {
+      let prompts = NSMenu(title: "Prompts"); prompts.autoenablesItems = false
+      for p in pauses {
+        let sm = NSMenu(title: p.label); sm.autoenablesItems = false
+        for s in p.sub {
+          let i = NSMenuItem(title: s.label, action: #selector(menuCall(_:)), keyEquivalent: ""); i.target = self
+          i.representedObject = CallMenuAction(s.fn, s.args); i.state = s.checked ? .on : .off; i.toolTip = p.hint
+          sm.addItem(i)
+        }
+        let row = NSMenuItem(title: p.label, action: nil, keyEquivalent: ""); row.submenu = sm; row.toolTip = p.hint
+        prompts.addItem(row)
+      }
+      let top = NSMenuItem(title: "Prompts", action: nil, keyEquivalent: ""); top.submenu = prompts
+      m.addItem(top)
+    }
     m.addItem(.separator())
     let all = layout.grid.rows * layout.grid.cols
     add("Fill the window", #selector(menuFill(_:)), on: layout.cells(of: id).count == all)
@@ -365,8 +384,13 @@ final class DeckWindowController: NSObject, NSWindowDelegate, DeckConnectionDele
   }
   private func id(_ sender: Any?) -> String { ((sender as? NSMenuItem)?.representedObject as? String) ?? "" }
   private func report(_ r: Result<Any?, DeckError>) { if case .failure(let e) = r { areaNote(e.message) } }    // a call the deck refuses is said, never swallowed
+  func callDone(_ r: Result<Any?, DeckError>) { report(r) }   // the palette's calls (Panels.swift): a refusal is said the same way
   func beginRename(_ id: String) { sidebar.list.beginRename(id) }
   @objc private func menuAsk(_ s: Any?) { ((s as? NSMenuItem)?.representedObject as? AskMenuAction)?.run() }
+  @objc private func menuCall(_ s: Any?) {
+    guard let a = (s as? NSMenuItem)?.representedObject as? CallMenuAction else { return }
+    conn.call(a.fn, a.args) { [weak self] in self?.report($0) }
+  }
   @objc private func menuRename(_ s: Any?) { beginRename(id(s)) }
   @objc private func menuPin(_ s: Any?) { let i = id(s); conn.call("pin", [i, !(meta.tile(i)?.pinned ?? false)]) { [weak self] in self?.report($0) } }
   @objc private func menuFill(_ s: Any?) { place(id(s), cells: Array(1...(layout.grid.rows * layout.grid.cols))) }
@@ -450,6 +474,13 @@ final class DeckWindowController: NSObject, NSWindowDelegate, DeckConnectionDele
     conn.close()
     owner?.windowClosed(self)
   }
+}
+
+/// a tile menu entry that makes one deck call by name (Pause / Resume: Pause.swift)
+private final class CallMenuAction: NSObject {
+  let fn: String
+  let args: [Any]
+  init(_ fn: String, _ args: [Any]) { self.fn = fn; self.args = args }
 }
 
 /// a tile menu entry that runs a closure (the ask pane's)

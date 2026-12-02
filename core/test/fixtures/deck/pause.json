@@ -1,0 +1,1769 @@
+{
+ "kinds": [
+  "deck",
+  "pc",
+  "account",
+  "wifi"
+ ],
+ "prompts": {
+  "deck": {
+   "pause": "PAUSE: the Claude Deck is about to restart. Stop what you are doing now; start nothing new.\n1. Stop every background process you started (background shell tasks, watchers, Monitors, loops, scheduled wakeups). Touch nothing another session or the deck started.\n2. If an outward step was cut off (push, merge, deploy, migration, Slack or email send), check whether it went through. Do not redo it now.\n3. Write {pauseFile}: your task and its next step; each process you stopped, with the exact command to start it again; each role or claim you hold (on-call or security desk, planner, driver claim, browser hold, build lock, oncall awaits); for each Slack channel or DM you were watching, the newest message timestamp (ts) you had read; uncommitted repo changes, left as they are; anything you were waiting on.\n4. Send no messages, push nothing, commit nothing new. Answer with one line: PAUSED <your session name> - {pauseFile}. Then stop and wait for RESUME.",
+   "resume": "RESUME: the Claude Deck restarted at {restartedAt}. Read {pauseFile}. If you are already working again, do only the steps below that are not done yet.\nIf that file does not exist, no PAUSE came first: take the steps below from your own context instead (your background processes that are gone, the roles or claims you held, an outward step that may have been cut off, the newest Slack message you had read in each channel you watch), leave out the rename, and answer RESUMED <your session name> (not paused) at the end. Nothing to restore: just that line, then carry on as you were.\n1. Restart the processes listed there that your task still needs, each hidden, with the command recorded.\n2. Re-take each role or claim listed, the way you took it before. If another session holds one now, leave it and tell the user in one line.\n3. Slack: for each channel listed, read only messages after the recorded ts, and handle them as you would have.\n4. Rename {pauseFile} to .resumed, answer RESUMED <your session name>, and continue from the recorded next step."
+  },
+  "pc": {
+   "pause": "PAUSE: this computer is about to restart, and the Claude Deck with it. Stop what you are doing now; start nothing new.\n1. Stop every background process you started, in Claude Code or outside it (background shell tasks, watchers, Monitors, loops, scheduled wakeups, servers or jobs you launched on their own). Touch nothing another session or the deck started.\n2. If an outward step was cut off (push, merge, deploy, migration, Slack or email send), check whether it went through. Do not redo it now.\n3. A restart can empty the temp folder: copy what you still need from your scratchpad or temp into a folder that lasts.\n4. Write {pauseFile}: your task and its next step; each process you stopped, with the exact command to start it again, and whether it starts by itself at sign-in; each role or claim you hold (on-call or security desk, planner, driver claim, browser hold, build lock, oncall awaits); for each Slack channel or DM you were watching, the newest message timestamp (ts) you had read; the files you copied out in step 3, and where they are now; uncommitted repo changes, left as they are; anything you were waiting on.\n5. Send no messages, push nothing, commit nothing new. Answer with one line: PAUSED <your session name> - {pauseFile}. Then stop and wait for RESUME.",
+   "resume": "RESUME: this computer restarted, and the Claude Deck started again at {restartedAt}. Read {pauseFile}. If you are already working again, do only the steps below that are not done yet.\nIf that file does not exist, no PAUSE came first: take the steps below from your own context instead (your background processes that are gone, the roles or claims you held, an outward step that may have been cut off, the newest Slack message you had read in each channel you watch), leave out the rename, and answer RESUMED <your session name> (not paused) at the end. Nothing to restore: just that line, then carry on as you were.\n1. Some processes start by themselves at sign-in: check each one listed is not running already before you start it. Restart the ones your task still needs, each hidden, with the command recorded.\n2. A lock or claim file written before the restart names a process that is gone: treat it as free. Re-take each role or claim listed, the way you took it before. If another session holds one now, leave it and tell the user in one line.\n3. Check the files you copied out of your scratchpad are where the pause file says. If an outward step was cut off, check whether it went through; never redo one that did.\n4. Slack: for each channel listed, read only messages after the recorded ts, and handle them as you would have.\n5. Rename {pauseFile} to .resumed, answer RESUMED <your session name>, and continue from the recorded next step."
+  },
+  "account": {
+   "pause": "PAUSE: the Claude Deck is about to move this session to another Claude account. Stop what you are doing now; start nothing new.\n1. Stop every background process you started (background shell tasks, watchers, Monitors, loops, scheduled wakeups). Touch nothing another session or the deck started.\n2. If an outward step was cut off (push, merge, deploy, migration, Slack or email send), check whether it went through. Do not redo it now.\n3. Your scratchpad and this account's memory notes may not come with you: copy what you still need into a folder that lasts.\n4. Write {pauseFile}: your task and its next step; each process you stopped, with the exact command to start it again; each role or claim you hold (on-call or security desk, planner, driver claim, browser hold, build lock, oncall awaits); for each Slack channel or DM you were watching, the newest message timestamp (ts) you had read; the tools of this account you were using (claude.ai connectors, MCP servers, cloud scheduled tasks, artifacts you publish to); the files you copied out in step 3, and where they are now; uncommitted repo changes, left as they are; anything you were waiting on.\n5. Send no messages, push nothing, commit nothing new. Answer with one line: PAUSED <your session name> - {pauseFile}. Then stop and wait for RESUME.",
+   "resume": "RESUME: the Claude Deck moved this session to another Claude account. Read {pauseFile}. If you are already working again, do only the steps below that are not done yet.\nIf that file does not exist, no PAUSE came first: take the steps below from your own context instead (your background processes that are gone, the roles or claims you held, an outward step that may have been cut off, the newest Slack message you had read in each channel you watch), leave out the rename, and answer RESUMED <your session name> (not paused) at the end. Nothing to restore: just that line, then carry on as you were.\n1. Check the tools listed there are on this account (connectors, MCP servers, cloud scheduled tasks, artifacts). For one that is missing, tell the user in one line and leave that part waiting; do not work around it.\n2. Restart the processes listed there that your task still needs, each hidden, with the command recorded. Your scratchpad may be a new folder now: the files you copied out are where the pause file says.\n3. Re-take each role or claim listed, the way you took it before. If another session holds one now, leave it and tell the user in one line.\n4. Slack: for each channel listed, read only messages after the recorded ts, and handle them as you would have.\n5. Rename {pauseFile} to .resumed, answer RESUMED <your session name>, and continue from the recorded next step."
+  },
+  "wifi": {
+   "pause": "PAUSE: the network is about to drop (Wi-Fi). This computer and the Claude Deck stay up, but nothing online (Claude, GitHub, Slack, any API) answers until it is back. Stop at a safe point now; start nothing new.\n1. Stop each background process you started that works over the network (watchers, pollers, syncs, uploads, deploys), so none acts on a failure that is only the network. Leave local ones (builds, tests, local servers) running. Touch nothing another session or the deck started.\n2. If an outward step is under way or was cut off (push, merge, deploy, migration, Slack or email send), check whether it went through. Do not redo it now.\n3. Write {pauseFile}: your task and its next step; each process you stopped, with the exact command to start it again, and each one you left running; each role or claim you hold (on-call or security desk, planner, driver claim, browser hold, build lock, oncall awaits); for each Slack channel or DM you were watching, the newest message timestamp (ts) you had read; uncommitted repo changes, left as they are; anything you were waiting on.\n4. Send no messages, push nothing, commit nothing new. Answer with one line: PAUSED <your session name> - {pauseFile}. Then stop and wait for RESUME.",
+   "resume": "RESUME: the network is back. Read {pauseFile}. If you are already working again, do only the steps below that are not done yet.\nIf that file does not exist, no PAUSE came first: take the steps below from your own context instead (your background processes that are gone, the roles or claims you held, an outward step that may have been cut off, the newest Slack message you had read in each channel you watch), leave out the rename, and answer RESUMED <your session name> (not paused) at the end. Nothing to restore: just that line, then carry on as you were.\n1. For each outward step that was under way when the network dropped, check whether it went through; never redo one that did.\n2. Check the processes you left running are still sound (a watcher or poller may have stopped on a network error), and restart the ones listed as stopped that your task still needs, each hidden, with the command recorded.\n3. Re-take each role or claim listed if it lapsed while you were offline. If another session holds one now, leave it and tell the user in one line.\n4. Slack: for each channel listed, read only messages after the recorded ts, and handle them as you would have.\n5. Rename {pauseFile} to .resumed, answer RESUMED <your session name>, and continue from the recorded next step."
+  }
+ },
+ "clean": [
+  {
+   "k": "deck",
+   "out": "deck"
+  },
+  {
+   "k": "pc",
+   "out": "pc"
+  },
+  {
+   "k": "account",
+   "out": "account"
+  },
+  {
+   "k": "wifi",
+   "out": "wifi"
+  },
+  {
+   "k": "",
+   "out": "deck"
+  },
+  {
+   "k": "PC",
+   "out": "deck"
+  },
+  {
+   "k": "nonsense",
+   "out": "deck"
+  }
+ ],
+ "runs": [
+  {
+   "name": "kinds",
+   "ids": [
+    "a",
+    "b",
+    "c"
+   ],
+   "rows": [
+    {
+     "op": {
+      "op": "pause",
+      "id": "a",
+      "now": 1796133600000,
+      "kind": "wifi",
+      "file": "/s/pause/s-a.md",
+      "sid": "s-a",
+      "textBefore": "All done."
+     },
+     "res": null,
+     "tiles": {
+      "a": {
+       "view": {
+        "state": "pausing",
+        "untilRestart": false,
+        "want": false,
+        "kind": "wifi"
+       },
+       "saved": {
+        "state": "pausing",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": false,
+        "file": "/s/pause/s-a.md",
+        "sid": "s-a",
+        "kind": "wifi"
+       },
+       "kind": "wifi",
+       "canResume": true,
+       "talking": true
+      },
+      "b": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      },
+      "c": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "pause",
+      "id": "b",
+      "now": 1796133600000,
+      "kind": "deck",
+      "file": "/s/pause/s-b.md",
+      "sid": "s-b",
+      "textBefore": "All done."
+     },
+     "res": null,
+     "tiles": {
+      "a": {
+       "view": {
+        "state": "pausing",
+        "untilRestart": false,
+        "want": false,
+        "kind": "wifi"
+       },
+       "saved": {
+        "state": "pausing",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": false,
+        "file": "/s/pause/s-a.md",
+        "sid": "s-a",
+        "kind": "wifi"
+       },
+       "kind": "wifi",
+       "canResume": true,
+       "talking": true
+      },
+      "b": {
+       "view": {
+        "state": "pausing",
+        "untilRestart": false,
+        "want": false
+       },
+       "saved": {
+        "state": "pausing",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": false,
+        "file": "/s/pause/s-b.md",
+        "sid": "s-b"
+       },
+       "kind": "deck",
+       "canResume": true,
+       "talking": true
+      },
+      "c": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "pause",
+      "id": "c",
+      "now": 1796133600000,
+      "kind": "pc",
+      "untilRestart": true,
+      "file": "/s/pause/s-c.md",
+      "sid": "s-c",
+      "textBefore": null
+     },
+     "res": null,
+     "tiles": {
+      "a": {
+       "view": {
+        "state": "pausing",
+        "untilRestart": false,
+        "want": false,
+        "kind": "wifi"
+       },
+       "saved": {
+        "state": "pausing",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": false,
+        "file": "/s/pause/s-a.md",
+        "sid": "s-a",
+        "kind": "wifi"
+       },
+       "kind": "wifi",
+       "canResume": true,
+       "talking": true
+      },
+      "b": {
+       "view": {
+        "state": "pausing",
+        "untilRestart": false,
+        "want": false
+       },
+       "saved": {
+        "state": "pausing",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": false,
+        "file": "/s/pause/s-b.md",
+        "sid": "s-b"
+       },
+       "kind": "deck",
+       "canResume": true,
+       "talking": true
+      },
+      "c": {
+       "view": {
+        "state": "pausing",
+        "untilRestart": true,
+        "want": false,
+        "kind": "pc"
+       },
+       "saved": {
+        "state": "pausing",
+        "at": 1796133600000,
+        "untilRestart": true,
+        "want": false,
+        "file": "/s/pause/s-c.md",
+        "sid": "s-c",
+        "kind": "pc"
+       },
+       "kind": "pc",
+       "canResume": true,
+       "talking": true
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "step",
+      "now": 1796133610000,
+      "views": [
+       {
+        "id": "a",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133609000,
+        "lastText": "Wrote it.\nPAUSED a - f",
+        "lastAssistantAt": 1796133608000,
+        "prompt": {
+         "kind": "pause",
+         "at": 1796133601000
+        },
+        "sid": "s-a"
+       },
+       {
+        "id": "b",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133609000,
+        "lastText": "Wrote it.\nPAUSED b - f",
+        "lastAssistantAt": 1796133608000,
+        "prompt": {
+         "kind": "pause",
+         "at": 1796133601000
+        },
+        "sid": "s-b"
+       },
+       {
+        "id": "c",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133609000,
+        "lastText": "Wrote it.\nPAUSED c - f",
+        "lastAssistantAt": 1796133608000,
+        "prompt": {
+         "kind": "pause",
+         "at": 1796133601000
+        },
+        "sid": "s-c"
+       }
+      ]
+     },
+     "res": {
+      "resume": [],
+      "changed": true,
+      "seen": [],
+      "cleared": []
+     },
+     "tiles": {
+      "a": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": false,
+        "kind": "wifi"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": false,
+        "file": "/s/pause/s-a.md",
+        "sid": "s-a",
+        "kind": "wifi"
+       },
+       "kind": "wifi",
+       "canResume": true,
+       "talking": false
+      },
+      "b": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": false
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": false,
+        "file": "/s/pause/s-b.md",
+        "sid": "s-b"
+       },
+       "kind": "deck",
+       "canResume": true,
+       "talking": false
+      },
+      "c": {
+       "view": {
+        "state": "paused",
+        "untilRestart": true,
+        "want": false,
+        "kind": "pc"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": true,
+        "want": false,
+        "file": "/s/pause/s-c.md",
+        "sid": "s-c",
+        "kind": "pc"
+       },
+       "kind": "pc",
+       "canResume": true,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "resume",
+      "id": "a",
+      "now": 1796133620000
+     },
+     "res": true,
+     "tiles": {
+      "a": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "kind": "wifi"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-a.md",
+        "sid": "s-a",
+        "kind": "wifi"
+       },
+       "kind": "wifi",
+       "canResume": true,
+       "talking": false
+      },
+      "b": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": false
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": false,
+        "file": "/s/pause/s-b.md",
+        "sid": "s-b"
+       },
+       "kind": "deck",
+       "canResume": true,
+       "talking": false
+      },
+      "c": {
+       "view": {
+        "state": "paused",
+        "untilRestart": true,
+        "want": false,
+        "kind": "pc"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": true,
+        "want": false,
+        "file": "/s/pause/s-c.md",
+        "sid": "s-c",
+        "kind": "pc"
+       },
+       "kind": "pc",
+       "canResume": true,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "resume",
+      "id": "b",
+      "kind": "pc",
+      "now": 1796133620000
+     },
+     "res": true,
+     "tiles": {
+      "a": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "kind": "wifi"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-a.md",
+        "sid": "s-a",
+        "kind": "wifi"
+       },
+       "kind": "wifi",
+       "canResume": true,
+       "talking": false
+      },
+      "b": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "kind": "pc"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-b.md",
+        "sid": "s-b",
+        "kind": "pc"
+       },
+       "kind": "pc",
+       "canResume": true,
+       "talking": false
+      },
+      "c": {
+       "view": {
+        "state": "paused",
+        "untilRestart": true,
+        "want": false,
+        "kind": "pc"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": true,
+        "want": false,
+        "file": "/s/pause/s-c.md",
+        "sid": "s-c",
+        "kind": "pc"
+       },
+       "kind": "pc",
+       "canResume": true,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "step",
+      "now": 1796133621000,
+      "views": [
+       {
+        "id": "a",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133609000,
+        "lastText": "Wrote it.\nPAUSED a - f",
+        "lastAssistantAt": 1796133608000,
+        "prompt": {
+         "kind": "pause",
+         "at": 1796133601000
+        },
+        "sid": "s-a"
+       },
+       {
+        "id": "b",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133609000,
+        "lastText": "Wrote it.\nPAUSED b - f",
+        "lastAssistantAt": 1796133608000,
+        "prompt": {
+         "kind": "pause",
+         "at": 1796133601000
+        },
+        "sid": "s-b"
+       },
+       {
+        "id": "c",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133609000,
+        "lastText": "Wrote it.\nPAUSED c - f",
+        "lastAssistantAt": 1796133608000,
+        "prompt": {
+         "kind": "pause",
+         "at": 1796133601000
+        },
+        "sid": "s-c"
+       }
+      ]
+     },
+     "res": {
+      "resume": [
+       "a",
+       "b"
+      ],
+      "changed": true,
+      "seen": [],
+      "cleared": []
+     },
+     "tiles": {
+      "a": {
+       "view": {
+        "state": "resuming",
+        "untilRestart": false,
+        "want": false,
+        "kind": "wifi"
+       },
+       "saved": null,
+       "kind": "wifi",
+       "canResume": false,
+       "talking": true
+      },
+      "b": {
+       "view": {
+        "state": "resuming",
+        "untilRestart": false,
+        "want": false,
+        "kind": "pc"
+       },
+       "saved": null,
+       "kind": "pc",
+       "canResume": false,
+       "talking": true
+      },
+      "c": {
+       "view": {
+        "state": "paused",
+        "untilRestart": true,
+        "want": false,
+        "kind": "pc"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": true,
+        "want": false,
+        "file": "/s/pause/s-c.md",
+        "sid": "s-c",
+        "kind": "pc"
+       },
+       "kind": "pc",
+       "canResume": true,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "resume",
+      "id": "a",
+      "kind": "deck",
+      "now": 1796133622000
+     },
+     "res": false,
+     "tiles": {
+      "a": {
+       "view": {
+        "state": "resuming",
+        "untilRestart": false,
+        "want": false,
+        "kind": "wifi"
+       },
+       "saved": null,
+       "kind": "wifi",
+       "canResume": false,
+       "talking": true
+      },
+      "b": {
+       "view": {
+        "state": "resuming",
+        "untilRestart": false,
+        "want": false,
+        "kind": "pc"
+       },
+       "saved": null,
+       "kind": "pc",
+       "canResume": false,
+       "talking": true
+      },
+      "c": {
+       "view": {
+        "state": "paused",
+        "untilRestart": true,
+        "want": false,
+        "kind": "pc"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": true,
+        "want": false,
+        "file": "/s/pause/s-c.md",
+        "sid": "s-c",
+        "kind": "pc"
+       },
+       "kind": "pc",
+       "canResume": true,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "step",
+      "now": 1796133660000,
+      "views": [
+       {
+        "id": "a",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133659000,
+        "lastText": "RESUMED a",
+        "lastAssistantAt": 1796133658000,
+        "prompt": {
+         "kind": "resume",
+         "at": 1796133622000
+        },
+        "sid": "s-a"
+       },
+       {
+        "id": "b",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133659000,
+        "lastText": "RESUMED b",
+        "lastAssistantAt": 1796133658000,
+        "prompt": {
+         "kind": "resume",
+         "at": 1796133622000
+        },
+        "sid": "s-b"
+       },
+       {
+        "id": "c",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133659000,
+        "lastText": "RESUMED c",
+        "lastAssistantAt": 1796133658000,
+        "prompt": {
+         "kind": "resume",
+         "at": 1796133622000
+        },
+        "sid": "s-c"
+       }
+      ]
+     },
+     "res": {
+      "resume": [],
+      "changed": true,
+      "seen": [],
+      "cleared": [
+       "c"
+      ]
+     },
+     "tiles": {
+      "a": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      },
+      "b": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      },
+      "c": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "not paused",
+   "ids": [
+    "x",
+    "y",
+    "z"
+   ],
+   "rows": [
+    {
+     "op": {
+      "op": "resume",
+      "id": "x",
+      "kind": "account",
+      "now": 1796133600000,
+      "file": "/s/pause/s-x.md",
+      "sid": "s-x"
+     },
+     "res": true,
+     "tiles": {
+      "x": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "by": "resume",
+        "kind": "account"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-x.md",
+        "by": "resume",
+        "sid": "s-x",
+        "kind": "account"
+       },
+       "kind": "account",
+       "canResume": true,
+       "talking": false
+      },
+      "y": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      },
+      "z": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "resume",
+      "id": "y",
+      "now": 1796133600000,
+      "file": "/s/pause/s-y.md",
+      "sid": "s-y"
+     },
+     "res": true,
+     "tiles": {
+      "x": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "by": "resume",
+        "kind": "account"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-x.md",
+        "by": "resume",
+        "sid": "s-x",
+        "kind": "account"
+       },
+       "kind": "account",
+       "canResume": true,
+       "talking": false
+      },
+      "y": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "by": "resume"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-y.md",
+        "by": "resume",
+        "sid": "s-y"
+       },
+       "kind": "deck",
+       "canResume": true,
+       "talking": false
+      },
+      "z": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "resume",
+      "id": "z",
+      "kind": "bogus",
+      "now": 1796133600000,
+      "file": "/s/pause/s-z.md",
+      "sid": "s-z"
+     },
+     "res": true,
+     "tiles": {
+      "x": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "by": "resume",
+        "kind": "account"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-x.md",
+        "by": "resume",
+        "sid": "s-x",
+        "kind": "account"
+       },
+       "kind": "account",
+       "canResume": true,
+       "talking": false
+      },
+      "y": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "by": "resume"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-y.md",
+        "by": "resume",
+        "sid": "s-y"
+       },
+       "kind": "deck",
+       "canResume": true,
+       "talking": false
+      },
+      "z": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "by": "resume"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-z.md",
+        "by": "resume",
+        "sid": "s-z"
+       },
+       "kind": "deck",
+       "canResume": true,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "step",
+      "now": 1796133602000,
+      "views": [
+       {
+        "id": "x",
+        "running": true,
+        "ready": false,
+        "status": "busy",
+        "statusAt": 1796133601000,
+        "lastText": "All done.",
+        "lastAssistantAt": 1796133598000,
+        "prompt": {
+         "kind": "other",
+         "at": 1796133540000
+        },
+        "sid": "s-x"
+       },
+       {
+        "id": "y",
+        "running": true,
+        "ready": false,
+        "status": "starting",
+        "statusAt": 1796133599000,
+        "lastText": "All done.",
+        "lastAssistantAt": 1796133598000,
+        "prompt": null,
+        "sid": "s-y"
+       },
+       {
+        "id": "z",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133599000,
+        "lastText": "All done.",
+        "lastAssistantAt": 1796133598000,
+        "prompt": {
+         "kind": "other",
+         "at": 1796133601000
+        },
+        "sid": "s-z"
+       }
+      ]
+     },
+     "res": {
+      "resume": [],
+      "changed": true,
+      "seen": [],
+      "cleared": [
+       "z"
+      ]
+     },
+     "tiles": {
+      "x": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "by": "resume",
+        "kind": "account"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-x.md",
+        "by": "resume",
+        "sid": "s-x",
+        "kind": "account"
+       },
+       "kind": "account",
+       "canResume": true,
+       "talking": false
+      },
+      "y": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "by": "resume"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-y.md",
+        "by": "resume",
+        "sid": "s-y"
+       },
+       "kind": "deck",
+       "canResume": true,
+       "talking": false
+      },
+      "z": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "step",
+      "now": 1796133610000,
+      "views": [
+       {
+        "id": "x",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133609000,
+        "lastText": "Done.",
+        "lastAssistantAt": 1796133608000,
+        "prompt": {
+         "kind": "other",
+         "at": 1796133540000
+        },
+        "sid": "s-x"
+       },
+       {
+        "id": "y",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133599000,
+        "lastText": "All done.",
+        "lastAssistantAt": 1796133598000,
+        "prompt": null,
+        "sid": "s-y2"
+       }
+      ],
+      "settled": true
+     },
+     "res": {
+      "resume": [
+       "x"
+      ],
+      "changed": true,
+      "seen": [],
+      "cleared": [
+       "y"
+      ]
+     },
+     "tiles": {
+      "x": {
+       "view": {
+        "state": "resuming",
+        "untilRestart": false,
+        "want": false,
+        "by": "resume",
+        "kind": "account"
+       },
+       "saved": null,
+       "kind": "account",
+       "canResume": false,
+       "talking": true
+      },
+      "y": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      },
+      "z": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "resume",
+      "id": "x",
+      "kind": "wifi",
+      "now": 1796133611000
+     },
+     "res": false,
+     "tiles": {
+      "x": {
+       "view": {
+        "state": "resuming",
+        "untilRestart": false,
+        "want": false,
+        "by": "resume",
+        "kind": "account"
+       },
+       "saved": null,
+       "kind": "account",
+       "canResume": false,
+       "talking": true
+      },
+      "y": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      },
+      "z": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "step",
+      "now": 1796133630000,
+      "views": [
+       {
+        "id": "x",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133629000,
+        "lastText": "RESUMED x (not paused)",
+        "lastAssistantAt": 1796133628000,
+        "prompt": {
+         "kind": "resume",
+         "at": 1796133610000
+        },
+        "sid": "s-x"
+       }
+      ]
+     },
+     "res": {
+      "resume": [],
+      "changed": true,
+      "seen": [],
+      "cleared": []
+     },
+     "tiles": {
+      "x": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      },
+      "y": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      },
+      "z": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "resume",
+      "id": "x",
+      "now": 1796133631000,
+      "file": "/s/pause/s-x.md",
+      "sid": "s-x"
+     },
+     "res": true,
+     "tiles": {
+      "x": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "by": "resume"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133631000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-x.md",
+        "by": "resume",
+        "sid": "s-x"
+       },
+       "kind": "deck",
+       "canResume": true,
+       "talking": false
+      },
+      "y": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      },
+      "z": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "step",
+      "now": 1796133632000,
+      "views": [
+       {
+        "id": "x",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133599000,
+        "lastText": "All done.",
+        "lastAssistantAt": 1796133598000,
+        "prompt": {
+         "kind": "resume",
+         "at": 1796133610000
+        },
+        "sid": "s-x"
+       }
+      ],
+      "settled": false
+     },
+     "res": {
+      "resume": [],
+      "changed": false,
+      "seen": [],
+      "cleared": []
+     },
+     "tiles": {
+      "x": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "by": "resume"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133631000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-x.md",
+        "by": "resume",
+        "sid": "s-x"
+       },
+       "kind": "deck",
+       "canResume": true,
+       "talking": false
+      },
+      "y": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      },
+      "z": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "load",
+   "ids": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "rows": [
+    {
+     "op": {
+      "op": "load",
+      "id": "a",
+      "saved": {
+       "state": "paused",
+       "at": 1796133600000,
+       "untilRestart": false,
+       "want": false,
+       "file": "/s/pause/s-a.md",
+       "sid": "s-a",
+       "kind": "wifi"
+      },
+      "resumeAll": false
+     },
+     "res": null,
+     "tiles": {
+      "a": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": false,
+        "kind": "wifi"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": false,
+        "file": "/s/pause/s-a.md",
+        "sid": "s-a",
+        "kind": "wifi"
+       },
+       "kind": "wifi",
+       "canResume": true,
+       "talking": false
+      },
+      "b": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      },
+      "c": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      },
+      "d": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "load",
+      "id": "b",
+      "saved": {
+       "state": "paused",
+       "at": 1796133600000,
+       "untilRestart": false,
+       "want": true,
+       "file": "/s/pause/s-b.md",
+       "by": "resume",
+       "sid": "s-b",
+       "kind": "account"
+      },
+      "resumeAll": false
+     },
+     "res": null,
+     "tiles": {
+      "a": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": false,
+        "kind": "wifi"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": false,
+        "file": "/s/pause/s-a.md",
+        "sid": "s-a",
+        "kind": "wifi"
+       },
+       "kind": "wifi",
+       "canResume": true,
+       "talking": false
+      },
+      "b": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "by": "resume",
+        "kind": "account"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-b.md",
+        "by": "resume",
+        "sid": "s-b",
+        "kind": "account"
+       },
+       "kind": "account",
+       "canResume": true,
+       "talking": false
+      },
+      "c": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      },
+      "d": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "load",
+      "id": "c",
+      "saved": {
+       "state": "pausing",
+       "at": 1796133600000,
+       "untilRestart": true,
+       "want": false,
+       "kind": "pc"
+      },
+      "resumeAll": false
+     },
+     "res": null,
+     "tiles": {
+      "a": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": false,
+        "kind": "wifi"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": false,
+        "file": "/s/pause/s-a.md",
+        "sid": "s-a",
+        "kind": "wifi"
+       },
+       "kind": "wifi",
+       "canResume": true,
+       "talking": false
+      },
+      "b": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "by": "resume",
+        "kind": "account"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-b.md",
+        "by": "resume",
+        "sid": "s-b",
+        "kind": "account"
+       },
+       "kind": "account",
+       "canResume": true,
+       "talking": false
+      },
+      "c": {
+       "view": {
+        "state": "pausing",
+        "untilRestart": true,
+        "want": true,
+        "kind": "pc"
+       },
+       "saved": {
+        "state": "pausing",
+        "at": 1796133600000,
+        "untilRestart": true,
+        "want": true,
+        "kind": "pc"
+       },
+       "kind": "pc",
+       "canResume": true,
+       "talking": false
+      },
+      "d": {
+       "view": null,
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "load",
+      "id": "d",
+      "saved": {
+       "state": "paused",
+       "at": 1796133600000,
+       "untilRestart": false,
+       "want": false,
+       "by": "prompt",
+       "sid": "s-d",
+       "kind": "nope"
+      },
+      "resumeAll": true
+     },
+     "res": null,
+     "tiles": {
+      "a": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": false,
+        "kind": "wifi"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": false,
+        "file": "/s/pause/s-a.md",
+        "sid": "s-a",
+        "kind": "wifi"
+       },
+       "kind": "wifi",
+       "canResume": true,
+       "talking": false
+      },
+      "b": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "by": "resume",
+        "kind": "account"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "file": "/s/pause/s-b.md",
+        "by": "resume",
+        "sid": "s-b",
+        "kind": "account"
+       },
+       "kind": "account",
+       "canResume": true,
+       "talking": false
+      },
+      "c": {
+       "view": {
+        "state": "pausing",
+        "untilRestart": true,
+        "want": true,
+        "kind": "pc"
+       },
+       "saved": {
+        "state": "pausing",
+        "at": 1796133600000,
+        "untilRestart": true,
+        "want": true,
+        "kind": "pc"
+       },
+       "kind": "pc",
+       "canResume": true,
+       "talking": false
+      },
+      "d": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": true,
+        "by": "prompt"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": true,
+        "by": "prompt",
+        "sid": "s-d"
+       },
+       "kind": "deck",
+       "canResume": true,
+       "talking": false
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "step",
+      "now": 1796133660000,
+      "views": [
+       {
+        "id": "a",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133659000,
+        "lastText": "All done.",
+        "lastAssistantAt": 1796133598000,
+        "prompt": null,
+        "sid": "s-a"
+       },
+       {
+        "id": "b",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133659000,
+        "lastText": "All done.",
+        "lastAssistantAt": 1796133598000,
+        "prompt": null,
+        "sid": "s-b"
+       },
+       {
+        "id": "c",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133659000,
+        "lastText": "All done.",
+        "lastAssistantAt": 1796133598000,
+        "prompt": null,
+        "sid": "s-c"
+       },
+       {
+        "id": "d",
+        "running": true,
+        "ready": true,
+        "status": "idle",
+        "statusAt": 1796133659000,
+        "lastText": "All done.",
+        "lastAssistantAt": 1796133598000,
+        "prompt": null,
+        "sid": "s-d"
+       }
+      ],
+      "settled": true
+     },
+     "res": {
+      "resume": [
+       "b",
+       "c",
+       "d"
+      ],
+      "changed": true,
+      "seen": [],
+      "cleared": []
+     },
+     "tiles": {
+      "a": {
+       "view": {
+        "state": "paused",
+        "untilRestart": false,
+        "want": false,
+        "kind": "wifi"
+       },
+       "saved": {
+        "state": "paused",
+        "at": 1796133600000,
+        "untilRestart": false,
+        "want": false,
+        "file": "/s/pause/s-a.md",
+        "sid": "s-a",
+        "kind": "wifi"
+       },
+       "kind": "wifi",
+       "canResume": true,
+       "talking": false
+      },
+      "b": {
+       "view": {
+        "state": "resuming",
+        "untilRestart": false,
+        "want": false,
+        "by": "resume",
+        "kind": "account"
+       },
+       "saved": null,
+       "kind": "account",
+       "canResume": false,
+       "talking": true
+      },
+      "c": {
+       "view": {
+        "state": "resuming",
+        "untilRestart": false,
+        "want": false,
+        "kind": "pc"
+       },
+       "saved": null,
+       "kind": "pc",
+       "canResume": false,
+       "talking": true
+      },
+      "d": {
+       "view": {
+        "state": "resuming",
+        "untilRestart": false,
+        "want": false,
+        "by": "prompt"
+       },
+       "saved": null,
+       "kind": "deck",
+       "canResume": false,
+       "talking": true
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 # core/test/deck/build.ps1 — compile and run the core deck's test: core/deck against the JavaScript's fixtures, then
 # the deck and its server on fake seams (no process, no socket, no clock of its own; nothing appears on screen).
 #   powershell -NoProfile -ExecutionPolicy Bypass -File core/test/deck/build.ps1 [section]
-#     sections: remote | wire | startup | held | usage | rules | presence | transcript | asks | askcards | viewer | deskopen | tilemodel | cloud | deck | server | parity |
+#     sections: remote | wire | startup | held | usage | rules | presence | transcript | asks | askcards | viewer | deskopen | tilemodel | pause | cloud | deck | server | parity |
 #               (askcards: core/deck/askcards against page.html's own script, gen-askcards.js; then askcards-read.js:
 #                the skill's `ask_page.py read` takes the C++'s answers files. Regenerate after the skill's page.html
 #                or ask_page.py changed: node core/test/deck/gen-askcards.js)

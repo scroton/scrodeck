@@ -41,6 +41,8 @@ struct Tile {
   var held: [JSONObject] = []               // special prompts waiting on it
   // where the conversation stands (core/session/stateline; the deck sends it only with settings.stateLine on)
   var state = "", stateFrom = "", stateNeedsYou = false
+  // Pause / Resume (core/deck/pause.hpp view: { state, untilRestart, want, by, kind }; null = none): Pause.swift reads it
+  var pause: JSONObject?
   var raw: JSONObject = [:]
 
   init(_ o: JSONObject) {
@@ -53,6 +55,7 @@ struct Tile {
     exitCode = o.int("exitCode"); lastAt = o.double("lastAt"); context = o.double("context"); inWindow = o.int("inWindow")
     driver = o.str("driver"); held = o.arr("held").compactMap { $0 as? JSONObject }
     let st = o.obj("state"); state = st.str("text"); stateFrom = st.str("from"); stateNeedsYou = st.bool("needsYou")
+    pause = o["pause"] as? JSONObject              // NSNull (no pause) is nil
     let m = o.obj("mirror")
     if let c = m.int("cols"), let r = m.int("rows"), c > 0, r > 0 { mirror = (c, r) }
   }

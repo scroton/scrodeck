@@ -2555,7 +2555,7 @@ class App {
           items.push_back(pi("this session", isOn ? L"Refresh session without the browser" : L"Refresh session with the browser", L"confirm on the tile", [this, cid, isOn] { st.confirm[cid] = { "refresh", "", isOn ? 0 : 1 }; invalidate(); }));
         }
         items.push_back(pi("this session", L"Close session", L"confirm on the tile", [this, cid] { st.confirm[cid] = { "close", "", -1 }; invalidate(); }));
-        for (const PauseItem& p : pauseItems(cur)) { const std::string fn = p.fn; const json args = p.args; items.push_back(pi("this session", p.label + L" session", p.hint, [this, fn, args, none] { call(fn, args, none); })); }
+        for (const PauseItem& p : pauseItems(cur)) for (const PauseSub& s : p.sub) { const std::string fn = s.fn; const json args = s.args; items.push_back(pi("this session", p.palette + L": " + s.palette, p.hint, [this, fn, args, none] { call(fn, args, none); })); }
         for (const AuditorItem& a : auditorItems(cur, viewW / 2 - 100, viewH / 3, true)) items.push_back(pi("this session", a.label, a.hint, a.run));   // auditors (88-palette.js)
       }
       // "Rename tile" is the tile's right-click menu (the palette sends the tile a contextmenu event)
@@ -2575,20 +2575,24 @@ class App {
     if (askLog) items.push_back(pi("asks", L"Recently answered", widen("the last " + std::to_string(askLog) + ", read-only"), [this] { openAsks("all", asks::AskPane::RECENT); }));
     if (!deck::edition::kPublic) items.push_back(pi("deck", L"Move every session\x2026", L"", [this] { openMoveMenu(); }));   // the public build has no move-all (core/deck/edition.hpp)
     // Pause / Resume every session (main.js pauseAll / resumeAll; 88-palette.js)
-    { bool canPause = false; int paused = 0;
+    // one row per reason (pauseKindRows; 2026-12-01); "Resume every session" reaches the ones not paused too
+    { bool canPause = false, canResumeAny = false; int paused = 0;
       for (const auto& t : tiles) {
         if (str(t, "kind") != "claude" || (t.contains("exited") && t["exited"].is_boolean() && t["exited"].get<bool>())) continue;
         const json p = t.contains("pause") && t["pause"].is_object() ? t["pause"] : json();
         const std::string ps = p.is_object() ? str(p, "state") : std::string(), status = str(t, "status");
         const bool want = p.is_object() && p.contains("want") && p["want"].is_boolean() && p["want"].get<bool>();
-        if (status != "asleep" && status != "off" && (ps.empty() || ps == "resuming")) canPause = true;
+        const bool awake = status != "asleep" && status != "off";
+        if (awake && (ps.empty() || ps == "resuming")) canPause = true;
         if ((ps == "pausing" || ps == "paused") && !want) paused++;
+        if (awake && !(ps == "resuming" || want)) canResumeAny = true;
       }
       if (canPause) {
-        items.push_back(pi("deck", L"Pause every session", L"Esc, then the PAUSE prompt, in each", [this, none] { call("pauseAll", json::array({ json::object() }), none); }));
-        items.push_back(pi("deck", L"Pause every session until restart", L"each resumed by itself at the next deck start", [this, none] { call("pauseAll", json::array({ json{ { "untilRestart", true } } }), none); }));
+        for (const PauseKind& k : pauseKindRows()) { const std::string kd = k.kind; items.push_back(pi("deck", L"Pause every session: " + k.why, L"Esc, then the PAUSE prompt, in each", [this, none, kd] { call("pauseAll", json::array({ json{ { "kind", kd } } }), none); })); }
+        for (const PauseKind& k : pauseKindRows()) if (k.kind == "deck" || k.kind == "pc") { const std::string kd = k.kind; items.push_back(pi("deck", L"Pause every session until restart: " + k.why, L"each resumed by itself at the next deck start", [this, none, kd] { call("pauseAll", json::array({ json{ { "untilRestart", true }, { "kind", kd } } }), none); })); }
       }
-      if (paused) items.push_back(pi("deck", widen("Resume every paused session (" + std::to_string(paused) + ")"), L"each when its turn ends", [this, none] { call("resumeAll", json::array(), none); }));
+      if (paused) items.push_back(pi("deck", widen("Resume every paused session (" + std::to_string(paused) + ")"), L"each when its turn ends, for what it was paused for", [this, none] { call("resumeAll", json::array({ json::object() }), none); }));
+      if (canResumeAny) for (const PauseKind& k : pauseKindRows()) { const std::string kd = k.kind; items.push_back(pi("deck", L"Resume every session: " + k.after, L"each running session, paused or not, when its turn ends", [this, none, kd] { call("resumeAll", json::array({ json{ { "all", true }, { "kind", kd } } }), none); })); }
     }
     items.push_back(pi("deck", L"Search sessions", L"local", [this] { openSearch(); }));
     items.push_back(pi("deck", L"Settings", L"", [this] { openSettings(); }));
@@ -3810,19 +3814,42 @@ class App {
     if (meta.contains("groups") && meta["groups"].is_array()) for (const auto& g : meta["groups"]) if (g.is_string()) out.push_back(g.get<std::string>());
     return out;
   }
-  // Pause / Resume / Pause until restart for one tile (30-tiles.js pauseItems): the tile menu and the palette list the same
-  struct PauseItem { std::wstring label, hint; std::string fn; json args; };
+  // Pause / Resume / Pause until restart for one tile (30-tiles.js pauseItems): the tile menu and the palette list the same.
+  // Each is a submenu of the reasons (30-tiles.js PAUSE_KINDS; lib/pause.js, 2026-12-01): the tile menu shows `sub`, the
+  // palette one row per reason ("<palette>: <its palette>"). Resume is there for a tile that is not paused too; Pause until
+  // restart only for the two restarts. The tick on a Resume row = what the tile was paused for.
+  struct PauseKind { std::string kind; std::wstring label, resume, why, after; };
+  static const std::vector<PauseKind>& pauseKindRows() {
+    static const std::vector<PauseKind> k = {
+      { "deck", L"Deck restart", L"After a deck restart", L"deck restart", L"after a deck restart" },
+      { "pc", L"PC restart", L"After a PC restart", L"PC restart", L"after a PC restart" },
+      { "account", L"Account switch", L"After an account switch", L"account switch", L"after an account switch" },
+      { "wifi", L"Wi-Fi drop", L"After a Wi-Fi drop", L"Wi-Fi drop", L"after a Wi-Fi drop" } };
+    return k;
+  }
+  struct PauseSub { std::wstring label, palette; std::string fn; json args; bool checked = false; };
+  struct PauseItem { std::wstring label, palette, hint; std::vector<PauseSub> sub; };
   std::vector<PauseItem> pauseItems(const json& t) {
     std::vector<PauseItem> out;
     if (str(t, "kind") != "claude" || (t.contains("exited") && t["exited"].is_boolean() && t["exited"].get<bool>())) return out;
     const std::string id = str(t, "id"), status = str(t, "status");
     const json p = t.contains("pause") && t["pause"].is_object() ? t["pause"] : json();
-    const std::string ps = p.is_object() ? str(p, "state") : std::string();
+    const std::string ps = p.is_object() ? str(p, "state") : std::string(), by = p.is_object() ? str(p, "by") : std::string();
+    const std::string pk = p.is_object() && !str(p, "kind").empty() ? str(p, "kind") : std::string("deck");
     const bool want = p.is_object() && p.contains("want") && p["want"].is_boolean() && p["want"].get<bool>();
-    if ((ps == "pausing" || ps == "paused") && !want) out.push_back({ L"Resume", L"when its turn ends", "resumeTile", json::array({ id }) });
     if (status != "asleep" && status != "off" && (ps.empty() || ps == "resuming")) {
-      out.push_back({ L"Pause", L"Esc, then the PAUSE prompt", "pauseTile", json::array({ id, json::object() }) });
-      out.push_back({ L"Pause until restart", L"resumed by itself at the next deck start", "pauseTile", json::array({ id, json{ { "untilRestart", true } } }) });
+      PauseItem a{ L"Pause", L"Pause session", L"Esc, then the PAUSE prompt", {} }, b{ L"Pause until restart", L"Pause session until restart", L"resumed by itself at the next deck start", {} };
+      for (const PauseKind& k : pauseKindRows()) {
+        a.sub.push_back({ k.label, k.why, "pauseTile", json::array({ id, json{ { "kind", k.kind } } }) });
+        if (k.kind == "deck" || k.kind == "pc") b.sub.push_back({ k.label, k.why, "pauseTile", json::array({ id, json{ { "untilRestart", true }, { "kind", k.kind } } }) });
+      }
+      out.push_back(a); out.push_back(b);
+    }
+    const bool paused = (ps == "pausing" || ps == "paused") && by != "resume";
+    if (!(ps == "resuming" || want)) {
+      PauseItem r{ L"Resume", L"Resume session", paused ? L"when its turn ends" : L"not paused: the RESUME prompt when its turn ends", {} };
+      for (const PauseKind& k : pauseKindRows()) r.sub.push_back({ k.resume, k.after, "resumeTile", json::array({ id, json{ { "kind", k.kind } } }), paused && pk == k.kind });
+      out.push_back(r);
     }
     return out;
   }
@@ -3918,7 +3945,11 @@ class App {
     // Prompts (35-groups.js): Pause / Resume / Pause until restart, then the auditors and their children ("Set as child
     // of…" a submenu of its own)
     std::vector<ui::MenuItem> prompts;
-    for (const PauseItem& p : pauseItems(t)) { const std::string fn = p.fn; const json args = p.args; prompts.push_back(mi(p.label, [this, fn, args, none] { call(fn, args, none); })); }
+    for (const PauseItem& p : pauseItems(t)) {
+      ui::MenuItem m = mi(p.label, nullptr);
+      for (const PauseSub& s : p.sub) { const std::string fn = s.fn; const json args = s.args; m.sub.push_back(mi(s.label, [this, fn, args, none] { call(fn, args, none); }, s.checked)); }
+      prompts.push_back(m);
+    }
     for (const AuditorItem& a : auditorItems(t, x, y, false)) { ui::MenuItem m = mi(a.label, a.run); m.sub = a.sub; prompts.push_back(m); }
     if (!prompts.empty()) { ui::MenuItem pm = mi(L"Prompts", nullptr); pm.sub = prompts; items.push_back(pm); }
     // Model and Effort (35-groups.js modelMenuItems; core/deck/tilemodel.hpp): this tile's own, passed as --model / --effort on every

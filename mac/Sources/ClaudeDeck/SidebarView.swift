@@ -99,6 +99,14 @@ final class SidebarView: NSView {
   override func layout() { super.layout(); list.setFrameSize(NSSize(width: scroll.contentSize.width, height: list.frame.height)); list.relayout() }
 }
 
+/// the tooltip owner for the paused tiles' rectangles (a separate object: TileListView is not the owner protocol's)
+final class PauseTipOwner: NSObject, NSViewToolTipOwner {
+  weak var list: TileListView?
+  func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
+    list?.pauseTip(at: point) ?? ""
+  }
+}
+
 /// The tiles, drawn in one view (a tile is geometry + text, not a view: 30 tiles repaint as one rectangle list).
 final class TileListView: NSView, NSDraggingSource, NSTextFieldDelegate {
   weak var delegate: SidebarDelegate?
@@ -113,6 +121,12 @@ final class TileListView: NSView, NSDraggingSource, NSTextFieldDelegate {
   private var renameField: NSTextField?
   private var tracking: NSTrackingArea?
   private var mouseDownAt = CGPoint.zero, mouseDownId: String?
+  private let tipOwner = PauseTipOwner()
+  /// the pause tip of the tile at `p` (view coordinates), "" when it has none
+  func pauseTip(at p: CGPoint) -> String {
+    guard let hit = rects.first(where: { $0.rect.contains(p) }), let t = meta.tile(hit.id), !Pause.words(t).isEmpty else { return "" }
+    return Pause.tip(t)
+  }
   /// tile id -> its session's ask mark (49-asks.js paintAskMark on .t-ask); empty when Settings -> Asks hides them
   var askMarks: [String: AskModel.Mark] = [:] { didSet { if askMarks != oldValue { relayout() } } }
 
@@ -178,6 +192,9 @@ final class TileListView: NSView, NSDraggingSource, NSTextFieldDelegate {
     var y: CGFloat = 0; rects.removeAll(keepingCapacity: true)
     let w = bounds.width
     for t in meta.ordered { let h = height(t, width: w); rects.append((t.id, CGRect(x: 0, y: y, width: w, height: h))); y += h + Theme.tileGap }
+    // a paused tile says what its mark means when hovered (30-tiles.js pauseTipOf on .t-status)
+    removeAllToolTips(); tipOwner.list = self
+    for (id, r) in rects where meta.tile(id).map({ !Pause.words($0).isEmpty }) ?? false { _ = addToolTip(r, owner: tipOwner, userData: nil) }
     if frame.height != max(y, 1) { setFrameSize(NSSize(width: w, height: max(y, 1))) }
     needsDisplay = true
   }
@@ -220,6 +237,8 @@ final class TileListView: NSView, NSDraggingSource, NSTextFieldDelegate {
     y += th + 1
     // line 2 (.t-sub): the account's name, the status words, which window holds it (R5)
     var sub = t.isShell ? "terminal" : (meta.account(t.account)?.label ?? t.account)
+    let pw = Pause.words(t)                                    // Pause / Resume (Pause.swift; 30-tiles.js): the deck's word first
+    if !pw.isEmpty { sub += " · " + pw }
     if t.asleep { sub += " · asleep" } else if t.exited { sub += " · exited" } else if t.waiting { sub += " · waiting" }
     if let w = t.inWindow, w != windowIndex { sub += " · in window \(w + 1)" }
     NSAttributedString(string: sub, attributes: [.font: Theme.subFont, .foregroundColor: Theme.fgDim]).draw(at: CGPoint(x: inner.minX, y: y - 1))

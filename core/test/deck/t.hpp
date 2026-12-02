@@ -50,6 +50,7 @@ void testAsks(const std::string& fixtures);                                     
 void testViewer(const std::string& fixtures);                                   // viewer_test.cpp    (lib/viewer.js)
 void testDeskOpen(const std::string& fixtures);                                 // deskopen_test.cpp  (lib/deskopen.js)
 void testTileModelRules(const std::string& fixtures);                           // tilemodel_test.cpp (lib/tilemodel.js)
+void testPauseRules(const std::string& fixtures);                              // pause_test.cpp     (lib/pause.js)
 void testDiverge(const std::string& fixtures);                                    // diverge_test.cpp   (lib/diverge.js)
 void testTuiMode(const std::string& fixtures);                                  // tuimode_test.cpp   (lib/tuimode.js)
 void testCloud(const std::string& fixtures);                                    // cloud_test.cpp     (lib/cloud.js)

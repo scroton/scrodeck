@@ -108,6 +108,8 @@ final class PalettePanel: NSObject, DeckPanel, NSTextFieldDelegate, NSTableViewD
       if !t.isShell {
         row("This session", t.asleep ? "Wake" : "Sleep") { conn.call(t.asleep ? "wakeTile" : "sleepTile", [id]) }
         row("This session", "Refresh") { conn.call("refreshTile", [id]) }
+        // Pause / Resume (Pause.swift; 88-palette.js): one row per reason, "Pause session: PC restart"
+        for p in Pause.items(t) { for s in p.sub { row("This session", "\(p.palette): \(s.palette)", p.hint) { conn.call(s.fn, s.args) { [weak c] in c?.callDone($0) } } } }
       }
       row("This session", "Fill the window") { [weak c] in c?.sidebarPlace(id) }
       row("This session", "Open in a new window") { [weak c] in c?.owner?.openWindow(holding: id, at: nil) }
@@ -128,6 +130,9 @@ final class PalettePanel: NSObject, DeckPanel, NSTextFieldDelegate, NSTableViewD
     row("Deck", "Elsewhere…") { [weak c] in c?.showPanel(.elsewhere) }
     row("Deck", "Past sessions…") { [weak c] in c?.showPanel(.past) }
     if !Edition.isPublic { row("Deck", "Move every session…") { [weak c] in c?.showPanel(.moveAll) } }   // the public build has no move-all
+    // Pause / Resume every session (Pause.swift; 88-palette.js): per reason; "Resume every session" reaches the ones
+    // not paused too
+    for d in Pause.deckRows(meta.tiles) { row("Deck", d.title, d.hint) { conn.call(d.fn, d.args) { [weak c] in c?.callDone($0) } } }
     row("Deck", "Restart the deck when quiet") { conn.call("restartWhenQuiet", [true, "manual"]) }
     row("Deck", "Refresh usage") { conn.call("refreshUsage", []) }
   }

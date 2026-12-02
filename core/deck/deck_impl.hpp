@@ -418,10 +418,13 @@ struct Deck::Impl {
   std::string pauseFileOf(const std::string& sid) const { return joinPath(joinPath(stateDir, "pause"), sid + ".md"); }
   bool pausable(const Tile& t) const { return t.s.kind == "claude" && t.s.sessionId && !t.s.sessionId->empty() && t.pty && !t.s.asleep && !t.s.exited; }
   void typePrompt(const std::string& id, const std::string& text, bool esc);
-  bool pauseTile(const std::string& id, bool untilRestart, std::string& why);
-  bool resumeTile(const std::string& id, std::string& why);
-  int pauseAll(bool untilRestart);
-  int resumeAll();
+  // kind: why ("deck" | "pc" | "account" | "wifi", pause.hpp pauseKinds); resumeTile: "" = the pause's own; resumeAll
+  // all: every running Claude session, paused or not (2026-12-01; main.js resumeAll opts.all)
+  bool resumable(const Tile& t) const { return t.s.kind == "claude" && t.s.sessionId && !t.s.sessionId->empty() && !t.s.exited; }
+  bool pauseTile(const std::string& id, bool untilRestart, std::string& why, const std::string& kind = "deck");
+  bool resumeTile(const std::string& id, std::string& why, const std::string& kind = std::string());
+  int pauseAll(bool untilRestart, const std::string& kind = "deck");
+  int resumeAll(const std::string& kind = std::string(), bool all = false);
   void pauseTick();
   // auditors and their children (main.js makeAuditor / setAuditorChild / auditorTick; auditors.hpp)
   std::string auditorInbox(const std::string& id) const { return joinPath(joinPath(stateDir, "auditors"), id); }

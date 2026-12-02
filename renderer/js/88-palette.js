@@ -30,7 +30,7 @@ function paletteCommands() {
     items.push({ group: 'this session', label: 'Refresh session', hint: 'confirm on the tile', run: () => { state.confirm[cur.id] = { kind: 'refresh' }; actionSig.delete(cur.id); renderTiles(); } });
     if (cur.kind === 'claude' && 'browser' in cur) items.push({ group: 'this session', label: `Refresh session ${browserPhrase(cur)}`, hint: 'confirm on the tile', run: () => { state.confirm[cur.id] = { kind: 'refresh', browser: cur.browser !== true }; actionSig.delete(cur.id); renderTiles(); } });
     items.push({ group: 'this session', label: 'Close session', hint: 'confirm on the tile', run: () => { state.confirm[cur.id] = { kind: 'close' }; actionSig.delete(cur.id); renderTiles(); } });
-    for (const p of pauseItems(cur)) items.push({ group: 'this session', label: `${p.label} session`, hint: p.hint, run: p.run });
+    for (const p of pauseItems(cur)) for (const s of p.sub) items.push({ group: 'this session', label: `${p.palette}: ${s.palette}`, hint: p.hint, run: s.run });
     for (const a of auditorItems(cur, null, true)) items.push({ group: 'this session', label: a.label, hint: a.hint, run: a.run });   // auditors (30-tiles.js)
     items.push({ group: 'this session', label: 'Rename tile', run: () => { const el = tileEls.get(cur.id); if (el) el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); } });
   }
@@ -43,12 +43,17 @@ function paletteCommands() {
   }
   if (!(state.edition && state.edition.moveAll === false)) items.push({ group: 'deck', label: 'Move every session…', run: () => openMoveMenu() });   // (not in a public native build: 70-meta.js)
   // Pause / Resume every session (main.js pauseAll / resumeAll)
-  if (state.tiles.some(t => t.kind === 'claude' && !t.exited && t.status !== 'asleep' && t.status !== 'off' && !(t.pause && t.pause.state !== 'resuming'))) {
-    items.push({ group: 'deck', label: 'Pause every session', hint: 'Esc, then the PAUSE prompt, in each', run: () => deck.pauseAll({}) });
-    items.push({ group: 'deck', label: 'Pause every session until restart', hint: 'each resumed by itself at the next deck start', run: () => deck.pauseAll({ untilRestart: true }) });
+  // one row per reason (30-tiles.js PAUSE_KINDS; 2026-12-01); "Resume every session" reaches the ones not paused too
+  const awake = t => t.kind === 'claude' && !t.exited && t.status !== 'asleep' && t.status !== 'off';
+  if (state.tiles.some(t => awake(t) && !(t.pause && t.pause.state !== 'resuming'))) {
+    for (const k of PAUSE_KINDS) items.push({ group: 'deck', label: `Pause every session: ${k.why}`, hint: 'Esc, then the PAUSE prompt, in each', run: () => deck.pauseAll({ kind: k.kind }) });
+    for (const k of PAUSE_RESTARTS) items.push({ group: 'deck', label: `Pause every session until restart: ${k.why}`, hint: 'each resumed by itself at the next deck start', run: () => deck.pauseAll({ untilRestart: true, kind: k.kind }) });
   }
   const paused = state.tiles.filter(t => t.pause && (t.pause.state === 'pausing' || t.pause.state === 'paused') && !t.pause.want).length;
-  if (paused) items.push({ group: 'deck', label: `Resume every paused session (${paused})`, hint: 'each when its turn ends', run: () => deck.resumeAll() });
+  if (paused) items.push({ group: 'deck', label: `Resume every paused session (${paused})`, hint: 'each when its turn ends, for what it was paused for', run: () => deck.resumeAll({}) });
+  if (state.tiles.some(t => awake(t) && !(t.pause && (t.pause.state === 'resuming' || t.pause.want)))) {
+    for (const k of PAUSE_KINDS) items.push({ group: 'deck', label: `Resume every session: ${k.after}`, hint: 'each running session, paused or not, when its turn ends', run: () => deck.resumeAll({ all: true, kind: k.kind }) });
+  }
   items.push({ group: 'deck', label: 'Search sessions', hint: 'local', run: () => openSearch() });
   items.push({ group: 'deck', label: 'Settings', run: () => openSettings() });
   // a remote desk only: this browser's choice (20-terminals.js deskCopyOnSelect)

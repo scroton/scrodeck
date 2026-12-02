@@ -375,6 +375,7 @@ int main(int argc, char** argv) {
   testViewer(fx);
   testDeskOpen(fx);
   testTileModelRules(fx);
+  testPauseRules(fx);
   testDiverge(fx);
   testTuiMode(fx);
   testCloud(fx);

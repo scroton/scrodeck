@@ -7,6 +7,10 @@
 // one also when the tile moves to a new session id (2026-11-24; the "pause mark" scenario). ANY pause - the deck's
 // Pause, Pause until restart with its queued Resume, a seen one - ends when the tile moves to a new session id (/clear);
 // the pause file stays as the session wrote it (2026-11-24; the "pause + clear" scenario).
+// Four reasons, each its own PAUSE and RESUME prompt (2026-12-01; lib/pause.js PAUSE_PROMPTS / RESUME_PROMPTS, the
+// "pause" fixture of core/test/deck/gen-pause.js holds the JS's texts): deck, pc, account, wifi. The pause keeps its
+// reason (`kind`, saved when it is not "deck"); Resume types that reason's RESUME unless it is given one. Resume on a
+// tile that is not paused is queued like any other (`by: resume`).
 #pragma once
 #include <cctype>
 #include <cmath>
@@ -21,19 +25,74 @@
 
 namespace deck { namespace core {
 
-inline const char* pausePromptText() {
+// the reasons, in the menus' order; anything else is "deck"
+inline const std::vector<std::string>& pauseKinds() { static const std::vector<std::string> k = { "deck", "pc", "account", "wifi" }; return k; }
+inline std::string pauseCleanKind(const std::string& k) { for (const auto& x : pauseKinds()) if (x == k) return k; return "deck"; }
+
+// the lines the versions share (lib/pause.js, the same names)
+#define DECK_PAUSE_CLAIMS "each role or claim you hold (on-call or security desk, planner, driver claim, browser hold, build lock, oncall awaits)"
+#define DECK_PAUSE_SLACK_TS "for each Slack channel or DM you were watching, the newest message timestamp (ts) you had read"
+#define DECK_PAUSE_STOP_ALL "Stop every background process you started (background shell tasks, watchers, Monitors, loops, scheduled wakeups). Touch nothing another session or the deck started."
+#define DECK_PAUSE_CUT_OFF "If an outward step was cut off (push, merge, deploy, migration, Slack or email send), check whether it went through. Do not redo it now."
+#define DECK_PAUSE_LINE "Send no messages, push nothing, commit nothing new. Answer with one line: PAUSED <your session name> - {pauseFile}. Then stop and wait for RESUME."
+#define DECK_RESUME_NOT_PAUSED "If that file does not exist, no PAUSE came first: take the steps below from your own context instead (your background processes that are gone, the roles or claims you held, an outward step that may have been cut off, the newest Slack message you had read in each channel you watch), leave out the rename, and answer RESUMED <your session name> (not paused) at the end. Nothing to restore: just that line, then carry on as you were."
+#define DECK_RESUME_RETAKE "Re-take each role or claim listed, the way you took it before. If another session holds one now, leave it and tell the user in one line."
+#define DECK_RESUME_SLACK "Slack: for each channel listed, read only messages after the recorded ts, and handle them as you would have."
+#define DECK_RESUME_RENAME "Rename {pauseFile} to .resumed, answer RESUMED <your session name>, and continue from the recorded next step."
+#define DECK_RESUME_AGAIN "If you are already working again, do only the steps below that are not done yet."
+
+inline const char* pausePromptText(const std::string& kind = "deck") {
+  if (kind == "pc") return "PAUSE: this computer is about to restart, and " DECK_EDITION_THE " with it. Stop what you are doing now; start nothing new.\n"
+    "1. Stop every background process you started, in Claude Code or outside it (background shell tasks, watchers, Monitors, loops, scheduled wakeups, servers or jobs you launched on their own). Touch nothing another session or the deck started.\n"
+    "2. " DECK_PAUSE_CUT_OFF "\n"
+    "3. A restart can empty the temp folder: copy what you still need from your scratchpad or temp into a folder that lasts.\n"
+    "4. Write {pauseFile}: your task and its next step; each process you stopped, with the exact command to start it again, and whether it starts by itself at sign-in; " DECK_PAUSE_CLAIMS "; " DECK_PAUSE_SLACK_TS "; the files you copied out in step 3, and where they are now; uncommitted repo changes, left as they are; anything you were waiting on.\n"
+    "5. " DECK_PAUSE_LINE;
+  if (kind == "account") return "PAUSE: " DECK_EDITION_THE " is about to move this session to another Claude account. Stop what you are doing now; start nothing new.\n"
+    "1. " DECK_PAUSE_STOP_ALL "\n"
+    "2. " DECK_PAUSE_CUT_OFF "\n"
+    "3. Your scratchpad and this account's memory notes may not come with you: copy what you still need into a folder that lasts.\n"
+    "4. Write {pauseFile}: your task and its next step; each process you stopped, with the exact command to start it again; " DECK_PAUSE_CLAIMS "; " DECK_PAUSE_SLACK_TS "; the tools of this account you were using (claude.ai connectors, MCP servers, cloud scheduled tasks, artifacts you publish to); the files you copied out in step 3, and where they are now; uncommitted repo changes, left as they are; anything you were waiting on.\n"
+    "5. " DECK_PAUSE_LINE;
+  if (kind == "wifi") return "PAUSE: the network is about to drop (Wi-Fi). This computer and " DECK_EDITION_THE " stay up, but nothing online (Claude, GitHub, Slack, any API) answers until it is back. Stop at a safe point now; start nothing new.\n"
+    "1. Stop each background process you started that works over the network (watchers, pollers, syncs, uploads, deploys), so none acts on a failure that is only the network. Leave local ones (builds, tests, local servers) running. Touch nothing another session or the deck started.\n"
+    "2. If an outward step is under way or was cut off (push, merge, deploy, migration, Slack or email send), check whether it went through. Do not redo it now.\n"
+    "3. Write {pauseFile}: your task and its next step; each process you stopped, with the exact command to start it again, and each one you left running; " DECK_PAUSE_CLAIMS "; " DECK_PAUSE_SLACK_TS "; uncommitted repo changes, left as they are; anything you were waiting on.\n"
+    "4. " DECK_PAUSE_LINE;
   return "PAUSE: " DECK_EDITION_THE " is about to restart. Stop what you are doing now; start nothing new.\n"
-    "1. Stop every background process you started (background shell tasks, watchers, Monitors, loops, scheduled wakeups). Touch nothing another session or the deck started.\n"
-    "2. If an outward step was cut off (push, merge, deploy, migration, Slack or email send), check whether it went through. Do not redo it now.\n"
-    "3. Write {pauseFile}: your task and its next step; each process you stopped, with the exact command to start it again; each role or claim you hold (on-call or security desk, planner, driver claim, browser hold, build lock, oncall awaits); for each Slack channel or DM you were watching, the newest message timestamp (ts) you had read; uncommitted repo changes, left as they are; anything you were waiting on.\n"
-    "4. Send no messages, push nothing, commit nothing new. Answer with one line: PAUSED <your session name> - {pauseFile}. Then stop and wait for RESUME.";
+    "1. " DECK_PAUSE_STOP_ALL "\n"
+    "2. " DECK_PAUSE_CUT_OFF "\n"
+    "3. Write {pauseFile}: your task and its next step; each process you stopped, with the exact command to start it again; " DECK_PAUSE_CLAIMS "; " DECK_PAUSE_SLACK_TS "; uncommitted repo changes, left as they are; anything you were waiting on.\n"
+    "4. " DECK_PAUSE_LINE;
 }
-inline const char* resumePromptText() {
-  return "RESUME: " DECK_EDITION_THE " restarted at {restartedAt}. Read {pauseFile}. If it does not exist, answer \"not paused\" and carry on as you were. If you are already working again, do only the steps below that are not done yet.\n"
+inline const char* resumePromptText(const std::string& kind = "deck") {
+  if (kind == "pc") return "RESUME: this computer restarted, and " DECK_EDITION_THE " started again at {restartedAt}. Read {pauseFile}. " DECK_RESUME_AGAIN "\n"
+    DECK_RESUME_NOT_PAUSED "\n"
+    "1. Some processes start by themselves at sign-in: check each one listed is not running already before you start it. Restart the ones your task still needs, each hidden, with the command recorded.\n"
+    "2. A lock or claim file written before the restart names a process that is gone: treat it as free. " DECK_RESUME_RETAKE "\n"
+    "3. Check the files you copied out of your scratchpad are where the pause file says. If an outward step was cut off, check whether it went through; never redo one that did.\n"
+    "4. " DECK_RESUME_SLACK "\n"
+    "5. " DECK_RESUME_RENAME;
+  if (kind == "account") return "RESUME: " DECK_EDITION_THE " moved this session to another Claude account. Read {pauseFile}. " DECK_RESUME_AGAIN "\n"
+    DECK_RESUME_NOT_PAUSED "\n"
+    "1. Check the tools listed there are on this account (connectors, MCP servers, cloud scheduled tasks, artifacts). For one that is missing, tell the user in one line and leave that part waiting; do not work around it.\n"
+    "2. Restart the processes listed there that your task still needs, each hidden, with the command recorded. Your scratchpad may be a new folder now: the files you copied out are where the pause file says.\n"
+    "3. " DECK_RESUME_RETAKE "\n"
+    "4. " DECK_RESUME_SLACK "\n"
+    "5. " DECK_RESUME_RENAME;
+  if (kind == "wifi") return "RESUME: the network is back. Read {pauseFile}. " DECK_RESUME_AGAIN "\n"
+    DECK_RESUME_NOT_PAUSED "\n"
+    "1. For each outward step that was under way when the network dropped, check whether it went through; never redo one that did.\n"
+    "2. Check the processes you left running are still sound (a watcher or poller may have stopped on a network error), and restart the ones listed as stopped that your task still needs, each hidden, with the command recorded.\n"
+    "3. Re-take each role or claim listed if it lapsed while you were offline. If another session holds one now, leave it and tell the user in one line.\n"
+    "4. " DECK_RESUME_SLACK "\n"
+    "5. " DECK_RESUME_RENAME;
+  return "RESUME: " DECK_EDITION_THE " restarted at {restartedAt}. Read {pauseFile}. " DECK_RESUME_AGAIN "\n"
+    DECK_RESUME_NOT_PAUSED "\n"
     "1. Restart the processes listed there that your task still needs, each hidden, with the command recorded.\n"
-    "2. Re-take each role or claim listed, the way you took it before. If another session holds one now, leave it and tell the user in one line.\n"
-    "3. Slack: for each channel listed, read only messages after the recorded ts, and handle them as you would have.\n"
-    "4. Rename {pauseFile} to .resumed, answer RESUMED <your session name>, and continue from the recorded next step.";
+    "2. " DECK_RESUME_RETAKE "\n"
+    "3. " DECK_RESUME_SLACK "\n"
+    "4. " DECK_RESUME_RENAME;
 }
 inline std::string pauseFill(std::string text, const std::string& pauseFile, const std::string& restartedAt) {
   for (const auto& kv : std::vector<std::pair<std::string, std::string>>{ { "{pauseFile}", pauseFile }, { "{restartedAt}", restartedAt } }) {
@@ -82,20 +141,31 @@ struct Pauses {
     bool hasPrompt = false; std::string promptKind; double promptAt = 0; std::string sid; };
   // file: the pause file the PAUSE prompt named - Resume names the same one, even after a /clear moved the tile to a
   // new session id (tilefollow.hpp); empty: none recorded (a pause saved before this field), the caller names <sid>.md
-  // by: "prompt" for a pause read off the transcript (its sid: the session id it was seen in), "" for the deck's own
+  // by: "prompt" for a pause read off the transcript (its sid: the session id it was seen in), "resume" for a Resume
+  // picked on a tile that was not paused, "" for the deck's own; kind: the reason (pauseKinds), the RESUME typed
   struct Rec { std::string state; double at = 0; bool untilRestart = false, want = false, restored = false; bool hasBefore = false; std::string textBefore; double resumeAt = 0; std::string file;
-    std::string by, sid; };
+    std::string by, sid; std::string kind = "deck"; };
   std::map<std::string, Rec> m;
   std::vector<std::string> seen, cleared;   // the last step's: marked by their own PAUSE prompt; ended by another prompt or a /clear
 
   bool has(const std::string& id) const { return m.count(id) > 0; }
   void forget(const std::string& id) { m.erase(id); }
-  void pause(const std::string& id, double now, bool untilRestart, bool hasBefore, const std::string& textBefore, const std::string& file = std::string(), const std::string& sid = std::string()) {
-    Rec r; r.state = "pausing"; r.at = now; r.untilRestart = untilRestart; r.hasBefore = hasBefore; r.textBefore = textBefore; r.file = file; r.sid = sid; m[id] = r;
+  void pause(const std::string& id, double now, bool untilRestart, bool hasBefore, const std::string& textBefore, const std::string& file = std::string(), const std::string& sid = std::string(),
+             const std::string& kind = "deck") {
+    Rec r; r.state = "pausing"; r.at = now; r.untilRestart = untilRestart; r.hasBefore = hasBefore; r.textBefore = textBefore; r.file = file; r.sid = sid; r.kind = pauseCleanKind(kind); m[id] = r;
   }
   std::string fileOf(const std::string& id) const { auto it = m.find(id); return it == m.end() ? std::string() : it->second.file; }
+  std::string kindOf(const std::string& id) const { auto it = m.find(id); return it == m.end() ? std::string("deck") : pauseCleanKind(it->second.kind); }
   bool canResume(const std::string& id) const { auto it = m.find(id); return it != m.end() && (it->second.state == "pausing" || it->second.state == "paused"); }
-  bool resume(const std::string& id) { if (!canResume(id)) return false; m[id].want = true; return true; }
+  // a paused tile: its Resume is queued (kind: the RESUME to type, "" = the pause's own); one that is not paused gets
+  // one too, queued at `now`, naming `file`, on `sid` (by: resume); false only while a RESUME is going in already
+  bool resume(const std::string& id, const std::string& kind = std::string(), double now = 0, const std::string& file = std::string(), const std::string& sid = std::string()) {
+    auto it = m.find(id);
+    if (it != m.end() && canResume(id)) { it->second.want = true; if (!kind.empty()) it->second.kind = pauseCleanKind(kind); return true; }
+    if (it != m.end() && it->second.state == "resuming") return false;
+    Rec r; r.state = "paused"; r.at = now; r.want = true; r.file = file; r.sid = sid; r.by = "resume"; r.kind = pauseCleanKind(kind); m[id] = r;
+    return true;
+  }
   bool talking(const std::string& id) const { auto it = m.find(id); return it != m.end() && (it->second.state == "resuming" || (it->second.state == "pausing" && !it->second.restored && it->second.by != "prompt")); }
   nlohmann::json saved(const std::string& id) const {
     auto it = m.find(id);
@@ -103,8 +173,9 @@ struct Pauses {
     const Rec& r = it->second;
     nlohmann::json o = { { "state", r.state }, { "at", r.at == std::floor(r.at) ? nlohmann::json((int64_t)r.at) : nlohmann::json(r.at) }, { "untilRestart", r.untilRestart }, { "want", r.want } };
     if (!r.file.empty()) o["file"] = r.file;
-    if (r.by == "prompt") o["by"] = "prompt";
+    if (r.by == "prompt" || r.by == "resume") o["by"] = r.by;
     if (!r.sid.empty()) o["sid"] = r.sid;
+    if (r.kind != "deck") o["kind"] = r.kind;
     return o;
   }
   // resumeAll: settings.resumeAfterRestart is on (the default) - every pause read back gets its Resume, not only "until
@@ -118,14 +189,17 @@ struct Pauses {
     r.untilRestart = !seenBy && s.value("untilRestart", false) == true; r.want = s.value("want", false) == true || r.untilRestart || resumeAll; r.restored = true;
     if (s.contains("file") && s["file"].is_string()) r.file = s["file"].get<std::string>();
     if (seenBy) r.by = "prompt";
+    else if (s.contains("by") && s["by"] == "resume") r.by = "resume";
     if (s.contains("sid") && s["sid"].is_string()) r.sid = s["sid"].get<std::string>();
+    r.kind = s.contains("kind") && s["kind"].is_string() ? pauseCleanKind(s["kind"].get<std::string>()) : "deck";
     m[id] = r;
   }
   nlohmann::json view(const std::string& id) const {
     auto it = m.find(id);
     if (it == m.end()) return nullptr;
     nlohmann::json o = { { "state", it->second.state }, { "untilRestart", it->second.untilRestart }, { "want", it->second.want } };
-    if (it->second.by == "prompt") o["by"] = "prompt";
+    if (it->second.by == "prompt" || it->second.by == "resume") o["by"] = it->second.by;
+    if (it->second.kind != "deck") o["kind"] = it->second.kind;
     return o;
   }
   static bool turnEndedAfter(const View& v, double at) { return v.status == "idle" && v.statusAt > at && v.lastAssistantAt > at; }

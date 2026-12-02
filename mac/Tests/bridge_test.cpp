@@ -307,6 +307,18 @@ int main(int argc, char** argv) {
   check("lifecycle: the core decides which links open (an err frame names why)", win.reply(31) && win.reply(31)->kind == DB_FRAME_ERR && win.reply(31)->name.find("claude.ai") != std::string::npos && shellRec.opened.size() == 1);
   check("lifecycle: openExternal reached the shell's callback", shellRec.opened.size() == 1 && shellRec.opened[0] == "https://claude.ai/code", shellRec.opened.empty() ? "none" : shellRec.opened[0]);
 
+  // ---- Pause / Resume: the calls the Swift menus send (Pause.swift; the four reasons, 2026-12-01) reach the core's own
+  // dispatch with their options, and a shell tile is refused in the core's words (the deck side: core deck scenarios
+  // "pause", "pause kinds")
+  db_conn_call(conn, 32, "pauseTile", (std::string("[\"") + id + "\",{\"kind\":\"wifi\"}]").c_str());
+  check("pause: pauseTile with a reason reaches the core (a shell tile is refused)", win.reply(32) && win.reply(32)->kind == DB_FRAME_ERR && win.reply(32)->name.find("can be paused") != std::string::npos, win.reply(32) ? win.reply(32)->name : "no reply");
+  db_conn_call(conn, 33, "resumeTile", (std::string("[\"") + id + "\",{\"kind\":\"pc\"}]").c_str());
+  check("pause: resumeTile with a reason reaches the core (a shell tile is refused)", win.reply(33) && win.reply(33)->kind == DB_FRAME_ERR && win.reply(33)->name.find("can be resumed") != std::string::npos, win.reply(33) ? win.reply(33)->name : "no reply");
+  db_conn_call(conn, 34, "pauseAll", "[{\"untilRestart\":true,\"kind\":\"pc\"}]");
+  check("pause: pauseAll with a reason answers how many (none: no Claude session)", win.result(34) == json(0), win.reply(34) ? win.reply(34)->json + win.reply(34)->name : "no reply");
+  db_conn_call(conn, 35, "resumeAll", "[{\"all\":true,\"kind\":\"account\"}]");
+  check("pause: resumeAll every session with a reason answers how many (none)", win.result(35) == json(0), win.reply(35) ? win.reply(35)->json + win.reply(35)->name : "no reply");
+
   // ---- a Claude tile: built, shown — and NOT started (allow_claude is 0)
   { const size_t before = host.ptysS.spawned.size();
     db_conn_call(conn, 4, "newTile", "[{\"kind\":\"claude\",\"cwd\":\"/Users/t\"}]");

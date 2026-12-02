@@ -600,10 +600,10 @@ if (Want 'strip') {
   Check 'Shift+F10: the selected tile''s menu, its first row lit' ($a -match '(?m)^ctx ' -and $ra.Count -gt 3 -and $ra[0] -match ' \*$')
   Check 'the menu has Special prompt... and Prompts as a submenu' (($ra -join '|') -match 'Special prompt' -and ($ra -contains 'Prompts >'))
   Check 'Down: the second row lit' ($rb.Count -gt 1 -and $rb[1] -match ' \*$' -and $rb[0] -notmatch ' \*$')
-  Check 'a click on Prompts: its submenu - Pause, Pause until restart, Make auditor...' ($c -match '(?m)^  Pause \[' -and $c -match '(?m)^  Pause until restart' -and $c -match '(?m)^  Make auditor')
-  Check 'Down in the submenu: its first row lit' ($d -match '(?m)^  Pause \(lit\)')
+  Check 'a click on Prompts: its submenu - Pause, Pause until restart, Resume (each a submenu of the reasons), Make auditor...' ($c -match '(?m)^  Pause \(sub\) \[' -and $c -match '(?m)^  Pause until restart \(sub\)' -and $c -match '(?m)^  Resume \(sub\)' -and $c -match '(?m)^  Make auditor')
+  Check 'Down in the submenu: its first row lit' ($d -match '(?m)^  Pause \(sub\) \(lit\)')
   Check 'Left: back to the menu, Prompts lit' ($e -match '(?m)^  Prompts \(sub\) \(lit\)' -and $e -match '(?m)^  Rename')
-  Check 'Right on Prompts: the submenu, its first row lit' ($f -match '(?m)^  Pause \(lit\)')
+  Check 'Right on Prompts: the submenu, its first row lit' ($f -match '(?m)^  Pause \(sub\) \(lit\)')
   Check 'Esc closes it' ($g -notmatch '(?m)^ctx ')
   Check 'the Menu key opens it too' ($h -match '(?m)^ctx ' -and $h -match '(?m)^  Rename')
   Check 'scene == whole frame in every shot' (NoMismatch $log)
@@ -745,10 +745,10 @@ if (Want 'auditors') {
     $do = "wait 3500; shot shell-aud-0; dump auditors; " +
       # the keyboard path: Shift+F10, Down to Prompts, Right, Down to Make auditor..., Enter, the name box's default, Enter
       "sel audit one; wait 200; key shift+f10; wait 150; shot shell-aud-1; dump ozones; key down; key down; key down; wait 80; shot shell-aud-2; dump ozones; " +
-      "key right; wait 150; shot shell-aud-3; dump ozones; key down; key down; wait 80; shot shell-aud-4; dump ozones; key enter; wait 200; shot shell-aud-5; dump ozones; " +
+      "key right; wait 150; shot shell-aud-3; dump ozones; key down; key down; key down; wait 80; shot shell-aud-4; dump ozones; key enter; wait 200; shot shell-aud-5; dump ozones; " +
       "key enter; wait 1000; shot shell-aud-6; dump auditors; wait 4000; " +
       # the child: Prompts -> Set as child of... (a submenu) -> auditor 1
-      "sel child one; wait 200; key shift+f10; wait 150; key down; key down; key down; key right; wait 150; shot shell-aud-7; dump ozones; key down; key down; key down; wait 80; shot shell-aud-8; dump ozones; " +
+      "sel child one; wait 200; key shift+f10; wait 150; key down; key down; key down; key right; wait 150; shot shell-aud-7; dump ozones; key down; key down; key down; key down; wait 80; shot shell-aud-8; dump ozones; " +
       "key right; wait 150; shot shell-aud-9; dump ozones; key enter; wait 1000; shot shell-aud-10; dump auditors; " +
       # (the test drops to-1.md into the inbox once the child is saved) typed into the child: its row says sent
       "wait 9000; shot shell-aud-11; dump auditors; dump zones; dump tips; " +
@@ -767,7 +767,9 @@ if (Want 'auditors') {
       # a second child: auditor 1.2
       "sel child two; wait 200; rzone tile sel; wait 150; menu Prompts; wait 150; menu Set as child; wait 150; shot shell-aud-19; dump ozones; menu auditor 1; wait 1000; shot shell-aud-20; dump auditors; wait 6000; " +
       # Pause, then Resume, from its Prompts submenu
-      "rzone tile sel; wait 150; menu Prompts; wait 150; menu Pause; wait 3000; shot shell-aud-21; dump auditors; rzone tile sel; wait 150; menu Prompts; wait 150; shot shell-aud-22; dump ozones; menu Resume; wait 7000; shot shell-aud-23; dump auditors; " +
+      # (each a submenu of the reasons, 2026-12-01: Pause -> Deck restart, then Resume -> After a deck restart)
+      "rzone tile sel; wait 150; menu Prompts; wait 150; menu Pause; wait 150; shot shell-aud-21a; dump ozones; menu Deck restart; wait 3000; shot shell-aud-21; dump auditors; " +
+      "rzone tile sel; wait 150; menu Prompts; wait 150; shot shell-aud-22; dump ozones; menu Resume; wait 150; shot shell-aud-22b; dump ozones; menu After a deck restart; wait 7000; shot shell-aud-23; dump auditors; " +
       # un-make: every name given back
       "sel $A; wait 200; rzone tile sel; wait 150; menu Prompts; wait 150; shot shell-aud-24; dump ozones; menu Un-make; wait 1000; shot shell-aud-25; dump auditors"
     $savedClaude = $env:CLAUDE_DECK_CLAUDE; $env:CLAUDE_DECK_CLAUDE = $fake
@@ -807,14 +809,14 @@ if (Want 'auditors') {
     Check 'the three restored tiles are Claude tiles to the exe' (([regex]::Matches((& $seg '0' '1'), "(?m)^aud tile \S+ '(audit one|child one|child two)' kind claude")).Count -eq 3)
     $s = & $seg '1' '2'; Check 'Shift+F10: the tile menu, its first row lit' ($s -match '(?m)^ctx ' -and $s -match '(?m)^  Rename \(lit\)')
     $s = & $seg '2' '3'; Check 'Down x3: Prompts lit (a submenu)' ($s -match '(?m)^  Prompts \(sub\) \(lit\)')
-    $s = & $seg '3' '4'; Check 'Right: the Prompts submenu - Pause lit, Pause until restart, Make auditor...' ($s -match '(?m)^  Pause \(lit\)' -and $s -match '(?m)^  Pause until restart' -and $s -match '(?m)^  Make auditor')
-    $s = & $seg '4' '5'; Check 'Down x2: Make auditor... lit' ($s -match '(?m)^  Make auditor\S* \(lit\)')
+    $s = & $seg '3' '4'; Check 'Right: the Prompts submenu - Pause lit, Pause until restart, Resume, Make auditor...' ($s -match '(?m)^  Pause \(sub\) \(lit\)' -and $s -match '(?m)^  Pause until restart' -and $s -match '(?m)^  Resume \(sub\)' -and $s -match '(?m)^  Make auditor')
+    $s = & $seg '4' '5'; Check 'Down x3: Make auditor... lit' ($s -match '(?m)^  Make auditor\S* \(lit\)')
     $s = & $seg '5' '6'; Check 'Enter: the name box, "auditor 1" in it' ($s -match 'auditor 1')
     $s = & $seg '6' '7'
     Check 'Enter: makeAuditor sent with "auditor 1"' ($log -match ('call makeAuditor \["' + $A + '","auditor 1"\]'))
     Check 'the auditor is "auditor 1": its title and its auditor field' ($s -match ("(?m)^aud tile $A 'auditor 1' kind claude \S+ \S+ auditor \{[^\n]*`"string`":`"auditor 1`""))
     $s = & $seg '7' '8'; Check 'the child''s Prompts: Make auditor... and Set as child of... (a submenu)' ($s -match '(?m)^  Make auditor' -and $s -match '(?m)^  Set as child of\S* \(sub\)')
-    $s = & $seg '8' '9'; Check 'Down x3: Set as child of... lit' ($s -match '(?m)^  Set as child of\S* \(sub\) \(lit\)')
+    $s = & $seg '8' '9'; Check 'Down x4: Set as child of... lit' ($s -match '(?m)^  Set as child of\S* \(sub\) \(lit\)')
     $s = & $seg '9' '10'; Check 'Right: the auditors, auditor 1 lit' ($s -match '(?m)^  auditor 1 \(lit\)')
     $s = & $seg '10' '11'
     Check 'Enter: setAuditorChild sent' ($log -match ('call setAuditorChild \["' + $C1 + '","' + $A + '"\]'))
@@ -851,12 +853,14 @@ if (Want 'auditors') {
     $s = & $seg '19' '20'; Check 'Set as child of... from the mouse: its submenu lists auditor 1' ($s -match '(?m)^  auditor 1 ')
     $s = & $seg '20' '21'; Check 'a second child: "auditor 1.2"' ($s -match "(?m)^aud tile $C2 'auditor 1\.2' kind claude [^\n]*`"n`":2")
     Check 'its CHILD line typed into the auditor' ($tA -match ('CHILD 2: session ' + $s2 + ', tile "child two"'))
+    $s = & $seg '21a' '21'; Check 'Prompts -> Pause: its submenu - Deck restart, PC restart, Account switch, Wi-Fi drop' ($s -match '(?m)^  Deck restart \[' -and $s -match '(?m)^  PC restart \[' -and $s -match '(?m)^  Account switch \[' -and $s -match '(?m)^  Wi-Fi drop \[')
     $s = & $seg '21' '22'
-    Check 'Prompts -> Pause: pauseTile sent; the PAUSE prompt typed (Esc first); the tile marked paused' ($log -match ('call pauseTile \["' + $C2 + '",\{\}\]') -and $t2 -match ('PAUSE: ' + [regex]::Escape($DeckEdition.The) + ' is about to restart') -and $s -match "(?m)^aud tile $C2 [^\n]* pause \{[^\n]*`"state`":`"pa")
-    $s = & $seg '22' '23'; Check 'Prompts after a Pause: Resume, no Pause' ($s -match '(?m)^  Resume ' -and $s -notmatch '(?m)^  Pause ')
+    Check 'Pause -> Deck restart: pauseTile sent with its reason; the PAUSE prompt typed (Esc first); the tile marked paused' ($log -match ('call pauseTile \["' + $C2 + '",\{"kind":"deck"\}\]') -and $t2 -match ('PAUSE: ' + [regex]::Escape($DeckEdition.The) + ' is about to restart') -and $s -match "(?m)^aud tile $C2 [^\n]* pause \{[^\n]*`"state`":`"pa")
+    $s = & $seg '22' '22b'; Check 'Prompts after a Pause: Resume, no Pause' ($s -match '(?m)^  Resume ' -and $s -notmatch '(?m)^  Pause ')
+    $s = & $seg '22b' '23'; Check 'Resume: its submenu - the four reasons, Deck restart (what it was paused for) ticked' ($s -match '(?m)^  After a deck restart \[x\]' -and $s -match '(?m)^  After a PC restart \[' -and $s -match '(?m)^  After an account switch \[' -and $s -match '(?m)^  After a Wi-Fi drop \[')
     $s = & $seg '23' '24'
     # (resuming -> done needs the session's RESUMED line in its transcript; the stand-in writes none)
-    Check 'Resume: resumeTile sent; the RESUME prompt typed at its idle turn; the tile says resuming' ($log -match ('call resumeTile \["' + $C2 + '"\]') -and $t2 -match ('RESUME: ' + [regex]::Escape($DeckEdition.The) + ' restarted') -and $s -match "(?m)^aud tile $C2 [^\n]* pause \{[^\n]*`"state`":`"resuming`"")
+    Check 'Resume -> After a deck restart: resumeTile sent; the RESUME prompt typed at its idle turn; the tile says resuming' ($log -match ('call resumeTile \["' + $C2 + '",\{"kind":"deck"\}\]') -and $t2 -match ('RESUME: ' + [regex]::Escape($DeckEdition.The) + ' restarted') -and $s -match "(?m)^aud tile $C2 [^\n]* pause \{[^\n]*`"state`":`"resuming`"")
     $s = & $seg '24' '25'; Check 'the auditor''s Prompts: Rename auditor..., Un-make auditor (1 child)' ($s -match '(?m)^  Rename auditor' -and $s -match '(?m)^  Un-make auditor \(1 child\)')
     $s = & $seg '25' ''
     Check 'Un-make: unmakeAuditor sent; every name given back, no auditor, no child' ($log -match ('call unmakeAuditor \["' + $A + '"\]') -and $s -match "(?m)^aud tile $A 'audit one' kind claude [^\n]* auditor - child - " -and $s -match "(?m)^aud tile $C2 'child two' kind claude [^\n]* auditor - child - ")

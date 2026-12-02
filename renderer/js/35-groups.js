@@ -172,7 +172,7 @@ function openTileMenu(ev, id, how = {}) {
   if (t.kind === 'claude' && !t.exited) items.push({ label: 'Special prompt…', run: () => { activate(id); state.confirm[id] = { kind: 'hold' }; renderTiles(); } });
   // Prompts: Pause / Resume / Pause until restart (30-tiles.js pauseItems), then the auditors and their children
   // (30-tiles.js auditorItems; "Set as child of…" is a submenu of its own)
-  const prompts = [...pauseItems(t).map(p => ({ label: p.label, run: p.run })), ...auditorItems(t, ev).map(a => ({ label: a.label, run: a.run, sub: a.sub }))];
+  const prompts = [...pauseItems(t).map(p => ({ label: p.label, sub: p.sub.map(s => ({ label: s.label, run: s.run, checked: !!s.checked })) })), ...auditorItems(t, ev).map(a => ({ label: a.label, run: a.run, sub: a.sub }))];
   if (prompts.length) items.push({ label: 'Prompts', sub: prompts });
   // its questions on an ask page, or its last answers read-only (49-asks.js): the same as F7 with it selected
   { const ask = typeof askMenuItem === 'function' ? askMenuItem(t) : null; if (ask) items.unshift(ask, '-'); }

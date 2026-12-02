@@ -43,7 +43,8 @@ inline std::string remoteDeskName(const json& meta) {
 }
 
 // 30-tiles.js pauseWords: a tile's pause as its second line says it (UTF-8), "" when it has none. "‖ pausing" /
-// "‖ paused", ", resume queued" / " until restart", or "resuming". The mark stays until the session gets another
+// "‖ paused", ", resume queued" / " until restart", "resuming", or "resume queued" (a Resume picked on a tile that was
+// not paused, 2026-12-01). The mark stays until the session gets another
 // prompt (lib/pause.js; 2026-11-24) - the deck's own PAUSE, a pasted one and a typed one alike; a remote draws
 // it from the office deck's meta.pause.
 inline std::string pauseWords(const json& t) {
@@ -52,6 +53,7 @@ inline std::string pauseWords(const json& t) {
   auto p = t.find("pause"); if (p == t.end() || !p->is_object()) return "";
   auto s = p->find("state"); const std::string st = s != p->end() && s->is_string() ? s->get<std::string>() : "";
   if (st == "resuming") return "resuming";
+  { auto b = p->find("by"); if (b != p->end() && b->is_string() && b->get<std::string>() == "resume") return "resume queued"; }   // Resume picked on a tile not paused
   auto flag = [&](const char* k) { auto f = p->find(k); return f != p->end() && f->is_boolean() && f->get<bool>(); };
   return "\xe2\x80\x96 " + st + (flag("want") ? ", resume queued" : flag("untilRestart") ? " until restart" : "");
 }

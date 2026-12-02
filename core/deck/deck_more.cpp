@@ -647,37 +647,49 @@ void D::typePrompt(const std::string& id, const std::string& text, bool esc) {
   };
   if (esc) { t->pty->write("\x1b"); setTimer(800, paste); } else paste();
 }
-bool D::pauseTile(const std::string& id, bool untilRestart, std::string& why) {
+bool D::pauseTile(const std::string& id, bool untilRestart, std::string& why, const std::string& kindIn) {
   Tile* t = tileById(id);
   if (!t || !pausable(*t)) { why = "only a running Claude session can be paused"; return false; }
   sm.files->makeDirs(joinPath(stateDir, "pause"));
+  const std::string kind = pauseCleanKind(kindIn);
   const bool hasText = t->tail && t->tail->facts().lastText;
   const std::string file = pauseFileOf(*t->s.sessionId);   // kept with the pause (Resume names it); a /clear ends the pause
-  pauses.pause(id, now(), untilRestart, hasText, hasText ? *t->tail->facts().lastText : std::string(), file, *t->s.sessionId);   // a /clear (a new session id) ends it
+  pauses.pause(id, now(), untilRestart, hasText, hasText ? *t->tail->facts().lastText : std::string(), file, *t->s.sessionId, kind);   // a /clear (a new session id) ends it
   saveState(); pushMeta();
-  logEvent("pause", id8(id) + (untilRestart ? " until restart" : "") + ": PAUSE sent (" + file + ")");
-  typePrompt(id, pauseFill(pausePromptText(), file, ""), true);
+  logEvent("pause", id8(id) + (untilRestart ? " until restart" : "") + (kind != "deck" ? " (" + kind + ")" : "") + ": PAUSE sent (" + file + ")");
+  typePrompt(id, pauseFill(pausePromptText(kind), file, ""), true);
   return true;
 }
-bool D::resumeTile(const std::string& id, std::string& why) {
-  if (!pauses.resume(id)) { why = "the deck did not pause this session"; return false; }
-  logEvent("pause", id8(id) + ": Resume asked (sent once the session is idle)");
+// a paused tile, or one that is not (2026-12-01: "allow the resume to be picked even if they haven't been paused")
+bool D::resumeTile(const std::string& id, std::string& why, const std::string& kind) {
   Tile* t = tileById(id);
-  if (t && t->s.asleep) wakeTile(id, "resume");
+  if (!t || !resumable(*t)) { why = "only a Claude session can be resumed"; return false; }
+  const std::string file = pauses.fileOf(id);
+  const bool was = pauses.canResume(id);
+  if (!pauses.resume(id, kind.empty() ? std::string() : pauseCleanKind(kind), now(), file.empty() ? pauseFileOf(*t->s.sessionId) : file, *t->s.sessionId)) { why = "a RESUME is going in already"; return false; }
+  logEvent("pause", id8(id) + ": Resume asked" + (was ? "" : " (not paused)") + (pauses.kindOf(id) != "deck" ? " (" + pauses.kindOf(id) + ")" : "") + " (sent once the session is idle)");
+  if (t->s.asleep) wakeTile(id, "resume");
   saveState(); pushMeta(); pauseTick();
   return true;
 }
 // every running Claude session not paused already (each its own Esc + prompt; the timers keep them apart)
-int D::pauseAll(bool untilRestart) {
+int D::pauseAll(bool untilRestart, const std::string& kind) {
   std::vector<std::string> ids;
   for (auto& t : tiles) if (pausable(*t) && !pauses.canResume(t->s.id)) ids.push_back(t->s.id);
-  for (const std::string& id : ids) { std::string why; pauseTile(id, untilRestart, why); }
+  for (const std::string& id : ids) { std::string why; pauseTile(id, untilRestart, why, kind); }
   return (int)ids.size();
 }
-int D::resumeAll() {
+// every paused tile (its own reason, or `kind`); all: every running Claude session, paused or not (an asleep one is left
+// asleep: it had nothing running), each with `kind`
+int D::resumeAll(const std::string& kind, bool all) {
   int n = 0;
-  std::vector<std::string> ids; for (auto& t : tiles) if (pauses.canResume(t->s.id)) ids.push_back(t->s.id);
-  for (const std::string& id : ids) { std::string why; if (resumeTile(id, why)) n++; }
+  std::vector<std::string> ids;
+  for (auto& t : tiles) {
+    auto it = pauses.m.find(t->s.id);
+    const bool go = all ? pausable(*t) && !(it != pauses.m.end() && (it->second.state == "resuming" || it->second.want)) : pauses.canResume(t->s.id);
+    if (go) ids.push_back(t->s.id);
+  }
+  for (const std::string& id : ids) { std::string why; if (resumeTile(id, why, kind)) n++; }
   return n;
 }
 void D::pauseTick() {
@@ -713,8 +725,9 @@ void D::pauseTick() {
     Tile* t = tileById(id);
     if (!t || !t->s.sessionId) continue;
     const std::string file = pauses.fileOf(id);
-    logEvent("pause", "resuming " + id8(id) + " (" + (file.empty() ? pauseFileOf(*t->s.sessionId) : file) + ")");
-    typePrompt(id, pauseFill(resumePromptText(), file.empty() ? pauseFileOf(*t->s.sessionId) : file, pauseLocalStamp(deckStartedAt, sm.clock->localOffsetMs(deckStartedAt))), false);
+    const std::string kind = pauses.kindOf(id);
+    logEvent("pause", "resuming " + id8(id) + (kind != "deck" ? " (" + kind + ")" : "") + " (" + (file.empty() ? pauseFileOf(*t->s.sessionId) : file) + ")");
+    typePrompt(id, pauseFill(resumePromptText(kind), file.empty() ? pauseFileOf(*t->s.sessionId) : file, pauseLocalStamp(deckStartedAt, sm.clock->localOffsetMs(deckStartedAt))), false);
   }
   for (const auto& kv : was) {                    // pausing -> paused (its PAUSED line); resuming -> done; a closed tile
     auto it = pauses.m.find(kv.first);
